@@ -459,7 +459,7 @@
   const hubRoutes = [
     {
       label: 'Website → Customer View',
-      explain: 'Inquiries land in Customer View with context ready.',
+      explain: 'New leads reach your team with full inquiry details.',
       tile: 0,
       color: '#c46a57',
       soft: '#faebe6',
@@ -467,7 +467,7 @@
     },
     {
       label: 'Inbox → Follow-ups',
-      explain: 'Messages trigger calm confirmations and check-ins.',
+      explain: 'Messages trigger timely replies so warm leads stay engaged.',
       tile: 2,
       color: '#3b56dc',
       soft: '#eaf0fd',
@@ -475,7 +475,7 @@
     },
     {
       label: 'Calendar → Operations',
-      explain: 'Bookings update your team schedule automatically.',
+      explain: 'Confirmed slots update your schedule with zero double-booking.',
       tile: 1,
       color: '#6b539e',
       soft: '#f1ecfb',
@@ -483,7 +483,7 @@
     },
     {
       label: 'Payments → Operations',
-      explain: 'Paid invoices update jobs and file receipts cleanly.',
+      explain: 'Paid invoices close the job and file the receipt automatically.',
       tile: 1,
       color: '#b58622',
       soft: '#fbf3de',
@@ -491,7 +491,7 @@
     },
     {
       label: 'Records → Peace of Mind',
-      explain: 'Notes and clean backups stay organized quietly.',
+      explain: 'Client notes and daily backups stay organized in one place.',
       tile: 3,
       color: '#1f9d60',
       soft: '#e6f6ed',
@@ -683,19 +683,19 @@
 
   const autoFlows = {
     inquiry: [
-      ['When a customer sends a message', 'Captured from website form or email'],
-      ['Log details & check availability', 'Added cleanly to calendar and team view'],
-      ['Send a clear confirmation', 'Customer gets next steps immediately']
+      ['Lead submits inquiry', 'Captured from website form or email'],
+      ['Slot checked & logged', 'Added to calendar and team view'],
+      ['Reply sent with next step', 'Buyer gets an answer right away']
     ],
     followup: [
-      ['After an unanswered quote', 'Waiting quietly for the right time'],
-      ['Draft a friendly check-in', 'Matches your tone and booking context'],
-      ['Notify team only if needed', 'Keeps your inbox calm and focused']
+      ['Quote goes unanswered', 'Timed quietly after your chosen window'],
+      ['Friendly check-in drafted', 'Keeps the quote context attached'],
+      ['Team alerted if interested', 'Step in only when ready to close']
     ],
     invoice: [
-      ['When work is marked complete', 'Updates job status automatically'],
-      ['Prepare & send the invoice', 'Matched to agreed scope and details'],
-      ['File receipt & update records', 'Everything tidy in one place']
+      ['Job marked complete', 'Updates project status immediately'],
+      ['Invoice sent automatically', 'Matched to the agreed quote & scope'],
+      ['Receipt filed on payment', 'Accounting stays current without chasing']
     ]
   };
 

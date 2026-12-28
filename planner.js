@@ -41,7 +41,7 @@
       disciplineLabel: '03 / Automation',
       href: '#automation',
       title: 'Inbox, WhatsApp & Lead Follow-ups',
-      summary: 'Capture every message once and trigger calm, timely replies so warm inquiries never slip through the cracks.',
+      summary: 'Capture every message once and reply on schedule so warm inquiries never go cold.',
       terms: ['whatsapp', 'wa', 'chat', 'chatbot', 'inbox', 'message', 'messages', 'messaging', 'reply', 'replies', 'lead', 'leads', 'inquiry', 'inquiries', 'enquiry', 'enquiries', 'dm', 'instagram', 'support', 'faq', 'greeting', 'email', 'emails', 'sms', 'notification', 'notifications', 'reminder', 'reminders'],
       phrases: ['auto reply', 'follow up', 'follow-up', 'whatsapp reminder', 'whatsapp bot', 'capture leads'],
       steps: [
@@ -71,7 +71,7 @@
       disciplineLabel: '02 / Engineering',
       href: '#engineering',
       title: 'Custom CRM, Portal or Internal Tool',
-      summary: 'Replace fragile spreadsheets with a calm workspace built around your exact approvals, jobs and team roles.',
+      summary: 'Replace fragile spreadsheets with one shared workspace built around your exact approvals, jobs and team roles.',
       terms: ['crm', 'portal', 'dashboard', 'tool', 'tools', 'internal', 'spreadsheet', 'spreadsheets', 'excel', 'sheet', 'sheets', 'airtable', 'notion', 'tracking', 'tracker', 'track', 'approval', 'approvals', 'inventory', 'staff', 'team', 'client', 'clients', 'admin', 'system', 'app', 'software', 'database', 'report', 'reports', 'workspace', 'erp', 'job', 'jobs', 'project'],
       phrases: ['replace spreadsheet', 'client portal', 'internal tool', 'custom software', 'admin panel', 'track orders'],
       steps: [
@@ -101,7 +101,7 @@
       disciplineLabel: '04 / Reliability',
       href: '#reliability',
       title: 'Monitoring, Backups & Peace of Mind',
-      summary: 'Add quiet health checks, separate backups and clear recovery steps so issues are handled before customers notice.',
+      summary: 'Add quiet health checks, off-site backups and fast recovery so outages do not cost you orders or reputation.',
       terms: ['monitor', 'monitoring', 'backup', 'backups', 'uptime', 'downtime', 'down', 'crash', 'crashes', 'outage', 'recover', 'recovery', 'restore', 'protect', 'protection', 'safe', 'safety', 'security', 'secure', 'ssl', 'https', 'watch', 'alert', 'alerts', 'reliable', 'reliability', 'maintenance', 'maintain', 'host', 'hosting', 'cloudflare'],
       phrases: ['24/7', 'keep running', 'site down', 'daily backup', 'peace of mind'],
       steps: [
@@ -116,7 +116,7 @@
       disciplineLabel: '01 / Design',
       href: '#design',
       title: 'Website Design & Brand Clarity',
-      summary: 'Turn scattered ideas into a calm, distinctive website that explains what you do in seconds and builds trust.',
+      summary: 'Turn scattered pages into a sharp website that explains what you sell in seconds and brings more inquiries in.',
       terms: ['website', 'web', 'site', 'page', 'pages', 'landing', 'redesign', 'design', 'brand', 'branding', 'logo', 'identity', 'colors', 'colours', 'typography', 'portfolio', 'agency', 'company', 'business', 'startup', 'modern', 'clean', 'refresh', 'rebrand', 'look', 'ux', 'ui', 'copy', 'content', 'build', 'launch', 'new'],
       phrases: ['new website', 'redesign website', 'landing page', 'brand identity', 'first impression'],
       steps: [
