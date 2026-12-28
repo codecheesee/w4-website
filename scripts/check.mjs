@@ -26,20 +26,24 @@ function sha256(rel) {
 }
 
 // 1. Required runtime files exist
-for (const file of ['index.html', 'atelier.css', 'atelier.js']) {
+for (const file of ['index.html', 'atelier.css', 'planner.js', 'atelier.js']) {
   if (!exists(file)) fail(`Missing required file: ${file}`);
 }
 
 if (errors.length === 0) {
   // 2. JavaScript syntax check
-  try {
-    execFileSync(process.execPath, ['--check', 'atelier.js'], { stdio: 'pipe' });
-  } catch (err) {
-    fail(`JS syntax error in atelier.js: ${err.stderr?.toString() || err.message}`);
+  for (const jsFile of ['planner.js', 'atelier.js', 'worker/planner-api.js']) {
+    if (!exists(jsFile)) continue;
+    try {
+      execFileSync(process.execPath, ['--check', jsFile], { stdio: 'pipe' });
+    } catch (err) {
+      fail(`JS syntax error in ${jsFile}: ${err.stderr?.toString() || err.message}`);
+    }
   }
 
   const html = readText('index.html');
   const css = readText('atelier.css');
+  const planner = readText('planner.js');
   const js = readText('atelier.js');
 
   // 3. Required HTML document metadata
@@ -89,7 +93,7 @@ if (errors.length === 0) {
     { re: /[A-Z]:\\/, label: 'Windows absolute path' },
     { re: /chatgpt\.site/i, label: 'private chatgpt.site reference URL' }
   ];
-  for (const [name, content] of [['index.html', html], ['atelier.css', css], ['atelier.js', js]]) {
+  for (const [name, content] of [['index.html', html], ['atelier.css', css], ['planner.js', planner], ['atelier.js', js]]) {
     for (const rule of forbidden) {
       if (rule.re.test(content)) fail(`${name} contains forbidden ${rule.label}`);
     }

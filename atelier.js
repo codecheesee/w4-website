@@ -336,79 +336,89 @@
   });
 
   /* =============================================================
-     CLAY-INSPIRED INTERACTIVE "WHAT DO YOU WANT TO BUILD?" BOX
+     SMART PROJECT PLANNER (multi-intent local engine + API adapter)
      ============================================================= */
   const builderForm = document.getElementById('builderForm');
   const builderInput = document.getElementById('builderInput');
+  const builderSuggest = document.getElementById('builderSuggest');
   const builderResult = document.getElementById('builderResult');
+  const brBadge = document.getElementById('brBadge');
   const brTitle = document.getElementById('brTitle');
+  const brSource = document.getElementById('brSource');
   const brSummary = document.getElementById('brSummary');
+  const brTags = document.getElementById('brTags');
   const brSteps = document.getElementById('brSteps');
-  const brLink = document.getElementById('brLink');
+  const brLinks = document.getElementById('brLinks');
   const chipBtns = [...document.querySelectorAll('.chip-btn')];
 
-  const plans = {
-    design: {
-      title: 'Start with Design & Clarity',
-      summary: 'Turn scattered ideas into a calm, distinctive website your customers understand right away.',
-      steps: [['01 / SHAPE', 'Clarify message & key flows'], ['02 / PREVIEW', 'Design desktop & mobile screens'], ['03 / TEST', 'Refine hierarchy before build']],
-      href: '#design',
-      cta: 'Explore 01 / Design'
-    },
-    engineering: {
-      title: 'Build a Real Working System',
-      summary: 'Replace fragile manual handoffs with a custom booking, approval or client portal built around your team.',
-      steps: [['01 / MAP', 'Connect front desk to back office'], ['02 / BUILD', 'Create clean reliable workflows'], ['03 / HANDOVER', 'Keep it simple for your staff']],
-      href: '#engineering',
-      cta: 'Explore 02 / Engineering'
-    },
-    automation: {
-      title: 'Put Routine Work on Autopilot',
-      summary: 'Connect your inbox, calendar and invoices so repetitive confirmations and follow-ups send themselves.',
-      steps: [['01 / TRIGGER', 'Capture every inquiry once'], ['02 / ROUTE', 'Update calendar & team view'], ['03 / CONFIRM', 'Send timely replies automatically']],
-      href: '#automation',
-      cta: 'Explore 03 / Automation'
-    },
-    reliability: {
-      title: 'Keep Everything Open & Protected',
-      summary: 'Add quiet monitoring, separate backups and clear recovery steps so issues get handled calmly.',
-      steps: [['01 / WATCH', 'Spot stalls before customers call'], ['02 / BACKUP', 'Store clean separate snapshots'], ['03 / RECOVER', 'Restore quickly when needed']],
-      href: '#reliability',
-      cta: 'Explore 04 / Reliability'
-    }
-  };
-
-  function detectPlan(text) {
-    const t = text.toLowerCase();
-    if (/monitor|backup|recover|uptime|safe|protect|24\/7|watch|outage/.test(t)) return 'reliability';
-    if (/automat|follow|reminder|invoice|email|reply|inbox|workflow|message/.test(t)) return 'automation';
-    if (/book|portal|dashboard|sheet|spreadsheet|app|system|crm|approv|build/.test(t)) return 'engineering';
-    return 'design';
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
-  function showPlan(key) {
-    const p = plans[key] || plans.design;
-    brTitle.textContent = p.title;
-    brSummary.textContent = p.summary;
-    brSteps.innerHTML = p.steps.map(s => '<div class="br-step"><b>' + s[0] + '</b>' + s[1] + '</div>').join('');
-    brLink.href = p.href;
-    brLink.innerHTML = p.cta + ' <span aria-hidden="true">+</span>';
+  function renderPlan(plan) {
+    if (!plan || !builderResult) return;
+    brBadge.textContent = plan.badge || 'Suggested roadmap';
+    brBadge.className = 'br-badge' + (plan.kind === 'guide' ? ' is-guide' : (plan.badge === 'Combined roadmap' ? ' is-combined' : ''));
+    brTitle.textContent = plan.title;
+    brSource.textContent = plan.source === 'api' ? 'Backend match' : 'Instant match';
+    brSummary.textContent = plan.summary;
+
+    if (plan.matchedTerms && plan.matchedTerms.length) {
+      brTags.innerHTML = '<span>Matched:</span>' + plan.matchedTerms.map(t => '<span class="br-tag">' + escHtml(t) + '</span>').join('');
+      brTags.hidden = false;
+    } else {
+      brTags.hidden = true;
+    }
+
+    brSteps.innerHTML = (plan.steps || []).map(s => '<div class="br-step"><b>' + escHtml(s[0]) + '</b>' + escHtml(s[1]) + '</div>').join('');
+    brLinks.innerHTML = (plan.links || []).map(l => '<a class="br-link" href="' + escHtml(l.href) + '">Explore ' + escHtml(l.label) + ' <span aria-hidden="true">→</span></a>').join('');
     builderResult.hidden = false;
-    chipBtns.forEach(c => c.classList.toggle('is-active', c.dataset.pick === key));
+  }
+
+  let sugTimer = 0;
+
+  async function runPlanner(text) {
+    if (!window.W4Planner) return;
+    clearTimeout(sugTimer);
+    if (builderSuggest) builderSuggest.hidden = true;
+    const plan = await window.W4Planner.resolve(text, window.W4_PLANNER_API || '');
+    renderPlan(plan);
   }
 
   chipBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       builderInput.value = btn.dataset.prompt;
-      showPlan(btn.dataset.pick);
+      chipBtns.forEach(c => c.classList.toggle('is-active', c === btn));
+      runPlanner(btn.dataset.prompt);
     });
   });
 
-  if (builderForm) {
+  if (builderForm && builderInput) {
+    builderInput.addEventListener('input', () => {
+      chipBtns.forEach(c => c.classList.remove('is-active'));
+      clearTimeout(sugTimer);
+      sugTimer = setTimeout(() => {
+        if (!window.W4Planner || !builderSuggest) return;
+        const hits = window.W4Planner.suggest(builderInput.value);
+        if (!hits.length) {
+          builderSuggest.hidden = true;
+          return;
+        }
+        builderSuggest.innerHTML = '<span class="sug-label">Matching:</span>' +
+          hits.map(h => '<button type="button" class="sug-btn" data-sug="' + escHtml(h.title) + '">' + escHtml(h.title) + '</button>').join('');
+        builderSuggest.hidden = false;
+        builderSuggest.querySelectorAll('.sug-btn').forEach(sb => {
+          sb.addEventListener('click', () => {
+            builderInput.value = sb.dataset.sug;
+            runPlanner(sb.dataset.sug);
+          });
+        });
+      }, 120);
+    });
+
     builderForm.addEventListener('submit', e => {
       e.preventDefault();
-      const val = builderInput.value.trim();
-      showPlan(detectPlan(val || 'design website'));
+      runPlanner(builderInput.value);
     });
     builderInput.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -665,10 +675,10 @@
   }
 
   const winTitles = {
-    design: { web: 'yourbusiness.com — desktop', mobile: 'yourbusiness.com — mobile', brand: 'brand tokens — system' },
-    engineering: { bookings: 'workspace — bookings', approvals: 'workspace — approvals', portal: 'workspace — client portal' },
-    automation: { inquiry: 'flow — new inquiry', followup: 'flow — follow-up', invoice: 'flow — invoice sent' },
-    reliability: { monitor: 'watch — monitoring', backups: 'watch — backups', recovery: 'watch — recovery' }
+    design: { web: 'Studio website · Desktop', mobile: 'Studio website · Mobile', brand: 'Brand system · Tokens' },
+    engineering: { bookings: 'Workspace · Bookings', approvals: 'Workspace · Approvals', portal: 'Workspace · Client portal' },
+    automation: { inquiry: 'Flow · New inquiry', followup: 'Flow · Follow-up', invoice: 'Flow · Invoice sent' },
+    reliability: { monitor: 'Watch · Monitoring', backups: 'Watch · Backups', recovery: 'Watch · Recovery' }
   };
 
   const autoFlows = {
@@ -701,15 +711,15 @@
     });
     if (isReduced()) {
       zfSteps.forEach(s => s.classList.add('is-done'));
-      st.textContent = 'Illustrative preview — all 3 workflow steps completed.';
+      st.textContent = 'All 3 workflow steps completed.';
       return;
     }
-    st.textContent = 'Illustrative preview — running workflow step by step…';
+    st.textContent = 'Running workflow step by step…';
     [1, 2].forEach((idx, n) => {
       flowTimers.push(setTimeout(() => {
         zfSteps[idx].classList.add('is-done', 'is-now');
         if (idx === 2) {
-          st.textContent = 'Illustrative preview — workflow completed smoothly.';
+          st.textContent = 'Workflow completed smoothly.';
           flowTimers.push(setTimeout(() => zfSteps.forEach(s => s.classList.remove('is-now')), 600));
         }
       }, 420 * (n + 1)));
@@ -733,7 +743,7 @@
       const titleEl = document.getElementById(grp + 'WinTitle');
       if (titleEl && winTitles[grp]?.[key]) titleEl.textContent = winTitles[grp][key];
       const statusEl = document.getElementById(grp + 'status');
-      if (statusEl) statusEl.textContent = 'Illustrative preview — viewing ' + tab.textContent + '.';
+      if (statusEl) statusEl.textContent = 'Viewing ' + tab.textContent + '.';
 
       if (grp === 'automation' && autoFlows[key]) {
         autoFlows[key].forEach((pair, i) => {
@@ -753,8 +763,8 @@
       const done = btn.classList.toggle('is-done');
       btn.textContent = done ? 'Approved' : 'Approve';
       document.getElementById('engineeringstatus').textContent = done
-        ? 'Illustrative preview — quote approved and customer notified.'
-        : 'Illustrative preview — approval reset.';
+        ? 'Quote approved and customer notified (sample).'
+        : 'Approval reset.';
     });
   });
 
@@ -783,16 +793,16 @@
       const statusEl = document.getElementById('reliabilitystatus');
       if (!rowBadge) return;
       if (isReduced()) {
-        statusEl.textContent = 'Illustrative preview — issue detected and restored cleanly.';
+        statusEl.textContent = 'Issue detected and restored cleanly (sample).';
         return;
       }
       rowBadge.className = 'r-state r-warn';
       rowBadge.innerHTML = '<i aria-hidden="true"></i>Recovering';
-      statusEl.textContent = 'Illustrative preview — stall detected, rolling back…';
+      statusEl.textContent = 'Stall detected — rolling back…';
       relTimers.push(setTimeout(() => {
         rowBadge.className = 'r-state r-ok';
         rowBadge.innerHTML = '<i aria-hidden="true"></i>Restored';
-        statusEl.textContent = 'Illustrative preview — restored cleanly before customers notice.';
+        statusEl.textContent = 'Restored cleanly before customers notice (sample).';
       }, 1150));
     });
   }

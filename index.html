@@ -14,6 +14,7 @@
   <link rel="preload" href="assets/body-bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/mono.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="atelier.css">
+  <script defer src="planner.js"></script>
   <script defer src="atelier.js"></script>
 </head>
 <body>
@@ -26,17 +27,18 @@
   <a href="#reliability" data-rail="reliability"><span class="rail-dot" aria-hidden="true"></span><span class="rail-num">04</span><span class="rail-name">Reliability</span></a>
 </nav>
 <main id="main">
-  <!-- HERO (approved dark V4 identity) -->
+  <!-- HERO -->
   <section id="home" class="hero">
     <div class="hero-shell">
       <header class="nav">
+        <a class="brand-mark" href="#home" translate="no" aria-label="W4 home">W4</a>
         <div class="tools">
           <a href="#story">APPROACH</a>
-          <a class="cta" href="#design">EXPLORE THE STORY</a>
+          <a href="#builder">PLANNER</a>
+          <a class="cta" href="#design">EXPLORE THE WORK</a>
         </div>
       </header>
-      <div class="hero-visual" id="visual" tabindex="0" role="button" aria-pressed="false" aria-label="The W4 form, folded together. Interact to unfold or fold its parts.">
-        <span class="label" aria-hidden="true">THE W4 FORM<br>FOLDED TOGETHER</span>
+      <div class="hero-visual" id="visual" tabindex="0" role="button" aria-pressed="false" aria-label="W4 emblem. Interact to unfold or fold its parts.">
         <svg id="heroMark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="560" height="290" viewBox="-25 -12 560 290">
           <defs>
             <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#aabaff"/><stop offset=".44" stop-color="#536dff"/><stop offset="1" stop-color="#243da5"/></linearGradient>
@@ -59,18 +61,21 @@
       <div class="hero-copy">
         <h1><span>Designed</span><span>to work.</span></h1>
         <div class="right">
-          <p>Design, engineering, automation and reliability. Four disciplines working together to make digital systems useful.</p>
-          <a href="#story">Discover our approach <span aria-hidden="true">+</span></a>
+          <p>Design, engineering, automation and reliability working together to make digital systems calm and useful.</p>
+          <a href="#story">Our approach <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <div class="herofooter">
-        <span translate="no">WEAVE4TH / DIGITAL SYSTEMS</span>
-        <span>SCROLL TO EXPLORE</span>
+        <span class="hf-tags">DESIGN · ENGINEERING · AUTOMATION · RELIABILITY</span>
+        <a class="scroll-cue" href="#story" aria-label="Scroll to our approach">
+          <span>Scroll</span>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- MANIFESTO + FOUR WS + CLAY-INSPIRED INTERACTIVE BUILDER -->
+  <!-- MANIFESTO + FOUR WS (own framed viewport band — zero half-cut peeking headline) -->
   <section class="manifesto" id="story">
     <div class="container">
       <div class="manifesto-main reveal">
@@ -86,33 +91,43 @@
         <li class="reveal" style="--d:2"><span class="ws-step">03</span><strong>Way</strong><span>Design, engineer and automate it.</span></li>
         <li class="reveal" style="--d:3"><span class="ws-step">04</span><strong>Watch</strong><span>Monitor, maintain and improve it.</span></li>
       </ol>
+    </div>
+  </section>
 
-      <!-- Clay-inspired interactive prompt box (instant local preview — zero broken redirects) -->
-      <div class="builder-wrap reveal" id="builder" style="--d:2">
-        <h3 class="builder-title">What do you want to build?</h3>
+  <!-- DEDICATED SMART PROJECT PLANNER SECTION -->
+  <section class="builder-section" id="builder" aria-labelledby="builderHeading">
+    <div class="container">
+      <div class="builder-wrap reveal">
+        <span class="num">PROJECT PLANNER</span>
+        <h2 class="builder-title" id="builderHeading">What do you want to build?</h2>
+        <p class="builder-sub">Describe a business goal in plain words to get a focused starting roadmap across our four disciplines.</p>
         <form class="builder-box" id="builderForm" autocomplete="off">
           <label class="sr-only" for="builderInput">Describe what your business wants to build</label>
-          <textarea id="builderInput" rows="2" placeholder="Build a booking site that sends reminders automatically…"></textarea>
+          <textarea id="builderInput" rows="2" placeholder="e.g. Booking site for a dental clinic with WhatsApp reminders…"></textarea>
+          <div class="builder-suggest" id="builderSuggest" aria-live="polite" hidden></div>
           <div class="builder-bar">
             <div class="builder-chips" role="group" aria-label="Example goals">
-              <button type="button" class="chip-btn" data-prompt="Redesign our website so customers can understand and book easily." data-pick="design">Website &amp; brand</button>
-              <button type="button" class="chip-btn" data-prompt="Replace manual spreadsheets with a clean booking and client portal." data-pick="engineering">Booking system</button>
-              <button type="button" class="chip-btn" data-prompt="Automate follow-ups, confirmations and invoice reminders from our inbox." data-pick="automation">Auto follow-ups</button>
-              <button type="button" class="chip-btn" data-prompt="Monitor our site, run regular backups and keep everything running smoothly." data-pick="reliability">24/7 watch</button>
+              <button type="button" class="chip-btn" data-prompt="Redesign our website so customers can understand and book easily.">Website &amp; brand</button>
+              <button type="button" class="chip-btn" data-prompt="Build a booking site that sends WhatsApp reminders automatically.">Booking + reminders</button>
+              <button type="button" class="chip-btn" data-prompt="Replace manual spreadsheets with a clean client portal and approvals.">Client portal</button>
+              <button type="button" class="chip-btn" data-prompt="Fix our slow mobile website and improve Google SEO.">Speed &amp; SEO</button>
+              <button type="button" class="chip-btn" data-prompt="Monitor our site, run daily backups and keep everything safe.">Monitoring &amp; backups</button>
             </div>
-            <button type="submit" class="builder-go" aria-label="Preview illustrative W4 plan">
+            <button type="submit" class="builder-go" aria-label="Generate starting roadmap">
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
             </button>
           </div>
         </form>
         <div class="builder-result" id="builderResult" aria-live="polite" hidden>
           <div class="br-head">
-            <span class="br-badge">Illustrative plan</span>
+            <span class="br-badge" id="brBadge">Suggested roadmap</span>
             <strong id="brTitle">How W4 would approach this</strong>
+            <span class="br-source" id="brSource">Instant match</span>
           </div>
           <p id="brSummary"></p>
+          <div class="br-tags" id="brTags" hidden></div>
           <div class="br-steps" id="brSteps"></div>
-          <a class="br-link" id="brLink" href="#design">Explore matching chapter <span aria-hidden="true">+</span></a>
+          <div class="br-links" id="brLinks"></div>
         </div>
       </div>
     </div>
@@ -277,7 +292,7 @@
           <span class="hub-tag">Quotes</span>
           <span class="hub-tag">Reminders</span>
           <span class="hub-tag">Backups</span>
-          <span class="hub-demo-note">Illustrative routing preview</span>
+          <span class="hub-demo-note">Sample flow preview</span>
         </div>
         <button type="button" class="hub-pause" id="hubToggle" aria-pressed="false" aria-label="Pause ambient flow animation">
           <svg id="hubPauseIcon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>
@@ -307,17 +322,17 @@
               <button type="button" role="tab" aria-selected="false" class="ctab" data-tab-group="design" data-tab="mobile">Mobile</button>
               <button type="button" role="tab" aria-selected="false" class="ctab" data-tab-group="design" data-tab="brand">Brand system</button>
             </div>
-            <span class="pill" id="designstatus" aria-live="polite" aria-atomic="true">Interactive preview — switch views to inspect the design.</span>
+            <span class="pill" id="designstatus" aria-live="polite" aria-atomic="true">Switch views to inspect desktop, mobile and brand tokens.</span>
           </div>
           <div class="objectStage">
             <div class="ui-win">
-              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="designWinTitle">yourbusiness.com — desktop</span><span class="win-tag">illustrative</span></div>
+              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="designWinTitle">Studio website · Desktop</span><span class="win-tag">preview</span></div>
               <div class="win-body">
                 <!-- Tab 1: Website -->
                 <div class="tab-pane is-on" data-pane-group="design" data-pane="web">
                   <div class="des-web">
                     <div class="des-web-img">
-                      <img src="assets/connected-world-640.webp" srcset="assets/connected-world-320.webp 320w, assets/connected-world-480.webp 480w, assets/connected-world-640.webp 640w, assets/connected-world-960.webp 960w, assets/connected-world.webp 1536w" sizes="(max-width: 760px) 300px, 460px" width="640" height="427" loading="lazy" decoding="async" fetchpriority="low" alt="Hand-inked W4 connected world artwork displayed inside the desktop website preview">
+                      <img src="assets/connected-world-640.webp" srcset="assets/connected-world-320.webp 320w, assets/connected-world-480.webp 480w, assets/connected-world-640.webp 640w, assets/connected-world-960.webp 960w, assets/connected-world.webp 1536w" sizes="(max-width: 760px) 300px, 460px" width="640" height="427" loading="lazy" decoding="async" fetchpriority="low" alt="Illustrated connected world artwork inside the website preview">
                     </div>
                     <div class="des-web-copy">
                       <strong>Clear first impression.</strong>
@@ -374,11 +389,11 @@
               <button type="button" role="tab" aria-selected="false" class="ctab" data-tab-group="engineering" data-tab="approvals">Approvals</button>
               <button type="button" role="tab" aria-selected="false" class="ctab" data-tab-group="engineering" data-tab="portal">Client portal</button>
             </div>
-            <span class="pill" id="engineeringstatus" aria-live="polite" aria-atomic="true">Interactive preview — pick a real everyday system view.</span>
+            <span class="pill" id="engineeringstatus" aria-live="polite" aria-atomic="true">Explore bookings, approvals and client portal views.</span>
           </div>
           <div class="objectStage">
             <div class="ui-win">
-              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="engineeringWinTitle">workspace — bookings</span><span class="win-tag">illustrative</span></div>
+              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="engineeringWinTitle">Workspace · Bookings</span><span class="win-tag">preview</span></div>
               <div class="win-body">
                 <!-- Tab 1: Bookings -->
                 <div class="tab-pane is-on" data-pane-group="engineering" data-pane="bookings">
@@ -421,11 +436,11 @@
               <button type="button" role="tab" aria-selected="false" class="ctab" data-tab-group="automation" data-tab="invoice">Invoice sent</button>
             </div>
             <button type="button" class="action-run" id="runFlowBtn">Run sample workflow <span aria-hidden="true">→</span></button>
-            <span class="pill" id="automationstatus" aria-live="polite" aria-atomic="true">Interactive preview — step through an everyday workflow.</span>
+            <span class="pill" id="automationstatus" aria-live="polite" aria-atomic="true">Run a sample workflow to watch each step complete.</span>
           </div>
           <div class="objectStage">
             <div class="ui-win">
-              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="automationWinTitle">flow — new inquiry</span><span class="win-tag">illustrative</span></div>
+              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="automationWinTitle">Flow · New inquiry</span><span class="win-tag">preview</span></div>
               <div class="win-body">
                 <ol class="zap-flow" id="zapFlow">
                   <li class="zf-step is-done" data-step="0">
@@ -463,11 +478,11 @@
               <button type="button" role="tab" aria-selected="false" class="ctab" data-tab-group="reliability" data-tab="recovery">Recovery</button>
             </div>
             <button type="button" class="action-run run-dark" id="simIssueBtn">Simulate issue &amp; restore <span aria-hidden="true">→</span></button>
-            <span class="pill" id="reliabilitystatus" aria-live="polite" aria-atomic="true">Interactive preview — qualitative system health states.</span>
+            <span class="pill" id="reliabilitystatus" aria-live="polite" aria-atomic="true">Simulate an issue to watch calm recovery in action.</span>
           </div>
           <div class="objectStage">
             <div class="ui-win win-dark">
-              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="reliabilityWinTitle">watch — monitoring</span><span class="win-tag">illustrative</span></div>
+              <div class="win-bar"><span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="reliabilityWinTitle">Watch · Monitoring</span><span class="win-tag">preview</span></div>
               <div class="win-body">
                 <div class="tab-pane is-on" data-pane-group="reliability" data-pane="monitor">
                   <div class="rel-list">
@@ -505,8 +520,8 @@
       <h2>Everything<br>works together.</h2>
       <p>From the first idea to the system running every day. One connected vision.</p>
       <div class="finish-ctas">
-        <a class="fbtn fbtn-solid" href="#home">Replay the story</a>
-        <a class="fbtn fbtn-ghost" href="#builder" id="jumpBuilder">Start a concept</a>
+        <a class="fbtn fbtn-solid" href="#builder" id="jumpBuilder">Plan a project</a>
+        <a class="fbtn fbtn-ghost" href="#home">Back to top</a>
       </div>
     </div>
     <svg class="ribbon" viewBox="0 0 620 220" role="img" aria-label="Four refined threads representing design, engineering, automation and reliability converge into one connected path">
@@ -526,9 +541,10 @@
       <circle cx="310" cy="110" r="6" fill="#212126"/>
     </svg>
     <div class="bottomline">
-      <span>PRIVATE W4 CONCEPT / NO PRODUCTION CHANGES</span>
+      <span>© 2026 W4 · Interactive showcase</span>
       <nav class="footer-links" aria-label="Quick section links">
         <a href="#story">Approach</a>
+        <a href="#builder">Planner</a>
         <a href="#hub">Connected hub</a>
         <a href="#design">Design</a>
         <a href="#engineering">Engineering</a>
