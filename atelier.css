@@ -165,7 +165,7 @@ p{margin:0;text-wrap:pretty}
   min-height:0;
   display:flex;
   align-items:center;
-  padding:clamp(44px,5vw,72px) 0;
+  padding:clamp(34px,3.8vw,48px) 0;
   color:var(--diag-ink);
   background:var(--diag-bg);
   color-scheme:light;
@@ -180,13 +180,13 @@ p{margin:0;text-wrap:pretty}
 }
 
 .builder-wrap{max-width:960px;margin:0 auto;text-align:left}
-.builder-head{max-width:920px;margin:0 0 clamp(20px,2.4vw,28px)}
+.builder-head{max-width:920px;margin:0 0 clamp(14px,1.8vw,20px)}
 .builder-title{
-  font-size:clamp(2.15rem,3.8vw,3.35rem);
+  font-size:clamp(2.05rem,3.4vw,3rem);
   letter-spacing:-.05em;
   line-height:1.0;
   color:var(--diag-ink);
-  margin:12px 0 10px;
+  margin:10px 0 8px;
 }
 .builder-sub{
   font-size:clamp(15.5px,1.25vw,17px);
@@ -315,14 +315,12 @@ p{margin:0;text-wrap:pretty}
 }
 @media(hover:hover){.try-link:hover{color:var(--diag-ink);text-decoration-color:var(--diag-ink)}}
 
-/* Minimal 3-column hairline index row (mirrors .four-ws in #story) */
+/* Tactile editorial assessment cards with calm, real motion (W4 warm-paper palette) */
 .diag-idle{
-  margin-top:clamp(26px,3.2vw,40px);
-  padding-top:24px;
-  border-top:1px solid var(--diag-line);
+  margin-top:clamp(18px,2.2vw,24px);
   display:grid;
   grid-template-columns:repeat(3,1fr);
-  gap:24px 32px;
+  gap:16px;
   text-align:left;
 }
 .diag-idle[hidden]{display:none}
@@ -330,28 +328,83 @@ p{margin:0;text-wrap:pretty}
   position:relative;
   display:flex;
   flex-direction:column;
-  align-items:flex-start;
-  gap:6px;
-  padding:12px 0 8px;
+  align-items:stretch;
+  gap:10px;
+  padding:13px 14px 14px;
   min-height:44px;
-  border:none;
-  border-top:2px solid transparent;
-  background:transparent;
+  border-radius:16px;
+  border:1px solid var(--diag-line);
+  background:var(--diag-surface);
+  box-shadow:0 1px 2px #18181c06,0 10px 26px #18181c05;
   text-align:left;
-  transition:border-color .18s var(--ease-out),color .18s;
+  transition:transform .28s var(--ease-out),border-color .22s var(--ease-out),box-shadow .28s var(--ease-out);
   -webkit-tap-highlight-color:transparent;
 }
-.idle-card[data-tone="domain"]{--it-accent:var(--diag-cobalt)}
-.idle-card[data-tone="workflow"]{--it-accent:var(--diag-sand)}
-.idle-card[data-tone="launch"]{--it-accent:var(--diag-coral)}
+.idle-card[data-tone="domain"]{--it-accent:var(--diag-cobalt);--it-soft:var(--diag-cobalt-bg);--it-ink:var(--diag-cobalt-ink)}
+.idle-card[data-tone="workflow"]{--it-accent:var(--diag-sand);--it-soft:var(--diag-sand-bg);--it-ink:var(--diag-sand-ink)}
+.idle-card[data-tone="launch"]{--it-accent:var(--diag-coral);--it-soft:var(--diag-coral-bg);--it-ink:var(--diag-coral-ink)}
 @media(hover:hover){
   .idle-card:hover{
-    border-top-color:var(--it-accent);
+    transform:translateY(-3px);
+    border-color:color-mix(in srgb,var(--it-accent) 48%,transparent);
+    box-shadow:0 2px 6px #18181c08,0 18px 38px #18181c0f;
   }
+  .idle-card:hover .idle-cta span{transform:translateX(3px)}
+  .idle-card:hover .ms-back{transform:translate(-5px,-4px) rotate(-2.5deg)}
+  .idle-card:hover .ms-front{transform:translate(2px,1px)}
+  .idle-card:hover .mb{animation-duration:1.4s}
 }
-.idle-num{font:11px/1 W4Mono,monospace;letter-spacing:.1em;color:var(--diag-muted);font-variant-numeric:tabular-nums;margin-bottom:2px}
-.idle-card strong{font:700 clamp(17px,1.5vw,20px)/1.18 W4Display,Arial,sans-serif;letter-spacing:-.035em;color:var(--diag-ink)}
-.idle-card small{font-size:14px;line-height:1.48;color:var(--diag-ink-2);max-width:30ch}
+
+.idle-art{
+  height:78px;
+  border-radius:10px;
+  background:#faf8f3;
+  border:1px solid #18181c0d;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  padding:8px 12px;
+  overflow:hidden;
+  position:relative;
+}
+.art-dns svg{width:100%;max-width:230px;height:auto}
+.art-flow-line{stroke-dasharray:32 160;animation:dnsPulse 3.6s linear infinite}
+.art-packet{animation:dnsDot 3.6s linear infinite}
+@keyframes dnsPulse{from{stroke-dashoffset:192}to{stroke-dashoffset:0}}
+@keyframes dnsDot{
+  0%{transform:translateX(0);opacity:0}
+  12%{opacity:1}
+  88%{opacity:1}
+  100%{transform:translateX(180px);opacity:0}
+}
+
+.art-bars{justify-content:flex-end;gap:8px;padding:14px 18px 10px}
+.mini-bars{width:100%;height:48px;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:8px}
+.mb{display:block;border-radius:4px 4px 2px 2px;transform-origin:bottom center;animation:barBreath 4.2s ease-in-out infinite}
+.mb.b1{height:48%;background:#233362;animation-delay:0s}
+.mb.b2{height:82%;background:#cbb282;animation-delay:.35s}
+.mb.b3{height:64%;background:#5f527c;animation-delay:.7s}
+.mb.b4{height:94%;background:#c46a57;animation-delay:1.05s}
+.mb.b5{height:58%;background:#233362cc;animation-delay:1.4s}
+@keyframes barBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.84)}}
+.mini-axis{width:100%;display:flex;justify-content:space-between;font:9.5px/1 W4Mono,monospace;letter-spacing:.08em;color:#5c5c54;border-top:1px solid #18181c14;padding-top:5px}
+
+.art-stack{position:relative}
+.ms-card{position:absolute;width:min(88%,204px);border-radius:8px;border:1px solid #18181c16;background:#fff;transition:transform .32s var(--ease-out)}
+.ms-back{height:64px;background:#f2eee4;transform:translate(-3px,-2px) rotate(-1.5deg)}
+.ms-front{position:relative;padding:8px 10px;display:flex;flex-direction:column;gap:5px;box-shadow:0 6px 14px #18181c0d}
+.ms-row{display:flex;align-items:center;gap:7px;font:700 10.5px/1.1 W4Body,Arial,sans-serif;color:#1e1e26}
+.ms-row i{width:8px;height:8px;border-radius:50%;flex:none;display:block}
+.ms-ok{background:#1f9d60}
+.ms-warn{background:#b58622}
+
+.idle-copy{display:flex;flex-direction:column;gap:5px;flex:1}
+.idle-num{font:10.5px/1 W4Mono,monospace;letter-spacing:.09em;color:var(--diag-muted);font-variant-numeric:tabular-nums}
+.idle-card strong{font:700 clamp(17px,1.4vw,19.5px)/1.18 W4Display,Arial,sans-serif;letter-spacing:-.035em;color:var(--diag-ink)}
+.idle-card small{font-size:13.5px;line-height:1.45;color:var(--diag-ink-2)}
+.idle-cta{font:700 12.5px/1 W4Body,Arial,sans-serif;color:var(--it-ink);display:inline-flex;align-items:center;gap:6px;padding-top:4px;border-top:1px solid #18181c0f}
+.idle-cta span{transition:transform .2s var(--ease-out);display:inline-block}
 
 /* Clean Editorial Diagnostic Sheet */
 .cmd-stage{margin-top:24px;text-align:left}

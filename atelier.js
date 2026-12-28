@@ -826,40 +826,40 @@
 
   const hubRoutes = [
     {
-      label: 'Website → Customer View',
-      explain: 'New leads reach your team with full inquiry details.',
+      label: 'Website → Acquisition',
+      explain: 'Qualified inquiries arrive with full request context.',
       tile: 0,
       color: '#c46a57',
       soft: '#faebe6',
       ink: '#963826'
     },
     {
-      label: 'Inbox → Follow-ups',
-      explain: 'Messages trigger timely replies so warm leads stay engaged.',
+      label: 'Inbox → Client Lifecycle',
+      explain: 'Inbound messages trigger timely follow-up without manual triage.',
       tile: 2,
       color: '#3b56dc',
       soft: '#eaf0fd',
       ink: '#273e8e'
     },
     {
-      label: 'Calendar → Operations',
-      explain: 'Confirmed slots update your schedule with zero double-booking.',
+      label: 'Calendar → Fulfillment',
+      explain: 'Confirmed engagements update team capacity immediately.',
       tile: 1,
       color: '#6b539e',
       soft: '#f1ecfb',
       ink: '#4a3573'
     },
     {
-      label: 'Payments → Operations',
-      explain: 'Paid invoices close the job and file the receipt automatically.',
+      label: 'Payments → Fulfillment',
+      explain: 'Settled invoices close billing status and archive receipts.',
       tile: 1,
       color: '#b58622',
       soft: '#fbf3de',
       ink: '#724f0b'
     },
     {
-      label: 'Records → Peace of Mind',
-      explain: 'Client notes and daily backups stay organized in one place.',
+      label: 'Records → Governance',
+      explain: 'Client history and off-site backups stay audit-ready.',
       tile: 3,
       color: '#1f9d60',
       soft: '#e6f6ed',
