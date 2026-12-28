@@ -1,0 +1,52 @@
+name: Development CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-build:
+    name: Check & Build (dev)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run static quality & integrity checks
+        run: npm run check
+
+      - name: Build development bundle
+        run: npm run build:dev
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+
+      - name: Verify build output
+        run: |
+          test -f dist/index.html
+          test -f dist/atelier.css
+          test -f dist/atelier.js
+          test -f dist/assets/favicon.svg
+          test -f dist/_headers
+          cat dist/build-info.json
+
+      - name: Upload development build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: w4-dev-dist-${{ github.run_number }}
+          path: dist
+          retention-days: 14

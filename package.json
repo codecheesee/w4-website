@@ -1,0 +1,17 @@
+{
+  "name": "w4-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "W4 — Designed to work. Static website source with dev/prod CI pipeline for GitHub Pages (Cloudflare-ready).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "build": "node scripts/build.mjs",
+    "build:dev": "node scripts/build.mjs --env=development",
+    "build:prod": "node scripts/build.mjs --env=production",
+    "preview": "python3 -m http.server 8080 --directory dist"
+  }
+}

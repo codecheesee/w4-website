@@ -1,0 +1,19 @@
+# Build output
+dist/
+node_modules/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+
+# Local secrets & environment files
+.env
+.env.*
+.secrets/
+
+# Local-only archives & internal handoff/research notes
+*.zip
+W4_Product_Research_Handoff/
+W4_PROJECT_MEMORY.md
+ANTIGRAVITY_START_HERE.md
