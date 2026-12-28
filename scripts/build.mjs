@@ -11,7 +11,7 @@ fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(path.join(outDir, 'assets'), { recursive: true });
 
 // Core runtime files
-const rootFiles = ['index.html', 'atelier.css', 'planner.js', 'atelier.js'];
+const rootFiles = ['index.html', 'atelier.css', 'planner.js', 'atelier.js', 'report.html', 'report.css', 'report.js'];
 for (const file of rootFiles) {
   fs.copyFileSync(path.join(root, file), path.join(outDir, file));
 }
@@ -45,6 +45,15 @@ const headers = `/*
   Cache-Control: public, max-age=3600, must-revalidate
 
 /planner.js
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/report.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/report.css
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/report.js
   Cache-Control: public, max-age=3600, must-revalidate
 
 /assets/*

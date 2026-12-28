@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f6f4eb">
+  <meta name="description" content="Interactive W4 diagnostic report: live DNS & mail check, time-leak calculator, launch readiness checklist, SEO/AI visibility audit, and reliability risk check.">
+  <title>W4 — Diagnostic Report</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" sizes="any">
+  <link rel="preload" href="assets/display.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/body.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/body-bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/mono.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="report.css?v=3">
+  <script defer src="planner.js?v=3"></script>
+  <script defer src="report.js?v=3"></script>
+</head>
+<body>
+<a class="skip-link" href="#reportMain">Skip to report</a>
+
+<header class="r-nav">
+  <div class="r-wrap r-nav-in">
+    <a class="r-brand" href="index.html">
+      <strong>W4</strong>
+      <span>Diagnostic Hub</span>
+    </a>
+    <a class="r-back" href="index.html#builder">← Back to W4</a>
+  </div>
+</header>
+
+<main id="reportMain" class="r-wrap r-main">
+  <!-- Clean 5-mode switcher bar -->
+  <nav class="mode-bar" aria-label="Diagnostic tools">
+    <button type="button" class="m-tab" data-mode="site_audit">Site &amp; Mail</button>
+    <button type="button" class="m-tab" data-mode="time_leak">Time-Leak Calc</button>
+    <button type="button" class="m-tab" data-mode="launch_check">Launch Check</button>
+    <button type="button" class="m-tab" data-mode="seo_ai">Speed, SEO &amp; AI</button>
+    <button type="button" class="m-tab" data-mode="reliability">Reliability Risk</button>
+  </nav>
+
+  <!-- Inline quick re-run input -->
+  <form class="r-cmd" id="reportCmd" autocomplete="off">
+    <label class="sr-only" for="reportInput">Enter a domain or describe another bottleneck</label>
+    <input id="reportInput" type="text" placeholder="Run another check — paste a domain or describe a goal…" spellcheck="false">
+    <button type="submit" class="r-cmd-btn">Run →</button>
+  </form>
+
+  <!-- Dynamic report canvas -->
+  <section class="r-card" id="reportCanvas" aria-live="polite"></section>
+
+  <!-- Calm zero-pressure lead invite -->
+  <section class="lead-card" aria-labelledby="leadHeading">
+    <div class="lead-copy">
+      <span class="r-micro">NEXT STEP</span>
+      <h2 id="leadHeading">Want W4 to walk through your top two fixes?</h2>
+      <p>Share an email and optional note. We prepare a short, plain-English review around the report above — no automated sales sequences.</p>
+      <div class="lead-utils">
+        <button type="button" class="u-btn" id="copySummaryBtn">Copy summary</button>
+        <button type="button" class="u-btn" id="copyLinkBtn">Copy report link</button>
+        <span class="u-msg" id="utilMsg" aria-live="polite"></span>
+      </div>
+    </div>
+    <form class="lead-form" id="leadForm">
+      <label class="sr-only" for="leadEmail">Work email</label>
+      <input id="leadEmail" type="email" required placeholder="you@company.com">
+      <label class="sr-only" for="leadNote">Optional note</label>
+      <textarea id="leadNote" rows="2" placeholder="Optional: what matters most right now?"></textarea>
+      <button type="submit" class="lead-btn" id="leadSubmitBtn">Send this summary to W4 →</button>
+      <small class="lead-hint" id="leadHint">Opens a pre-filled draft in your email app when no backend endpoint is configured.</small>
+    </form>
+  </section>
+</main>
+
+<footer class="r-wrap r-foot">
+  <span>© 2026 W4 · Diagnostic hub</span>
+  <span>Live DNS/RDAP runs directly in your browser · Estimates are editable</span>
+</footer>
+</body>
+</html>

@@ -26,13 +26,13 @@ function sha256(rel) {
 }
 
 // 1. Required runtime files exist
-for (const file of ['index.html', 'atelier.css', 'planner.js', 'atelier.js']) {
+for (const file of ['index.html', 'atelier.css', 'planner.js', 'atelier.js', 'report.html', 'report.css', 'report.js']) {
   if (!exists(file)) fail(`Missing required file: ${file}`);
 }
 
 if (errors.length === 0) {
   // 2. JavaScript syntax check
-  for (const jsFile of ['planner.js', 'atelier.js', 'worker/planner-api.js']) {
+  for (const jsFile of ['planner.js', 'atelier.js', 'report.js', 'worker/audit-api.js']) {
     if (!exists(jsFile)) continue;
     try {
       execFileSync(process.execPath, ['--check', jsFile], { stdio: 'pipe' });
@@ -45,6 +45,9 @@ if (errors.length === 0) {
   const css = readText('atelier.css');
   const planner = readText('planner.js');
   const js = readText('atelier.js');
+  const reportHtml = readText('report.html');
+  const reportCss = readText('report.css');
+  const reportJs = readText('report.js');
 
   // 3. Required HTML document metadata
   if (!/^<!DOCTYPE html>/i.test(html.trim())) fail('index.html missing <!DOCTYPE html>');
@@ -93,7 +96,7 @@ if (errors.length === 0) {
     { re: /[A-Z]:\\/, label: 'Windows absolute path' },
     { re: /chatgpt\.site/i, label: 'private chatgpt.site reference URL' }
   ];
-  for (const [name, content] of [['index.html', html], ['atelier.css', css], ['planner.js', planner], ['atelier.js', js]]) {
+  for (const [name, content] of [['index.html', html], ['atelier.css', css], ['planner.js', planner], ['atelier.js', js], ['report.html', reportHtml], ['report.css', reportCss], ['report.js', reportJs]]) {
     for (const rule of forbidden) {
       if (rule.re.test(content)) fail(`${name} contains forbidden ${rule.label}`);
     }

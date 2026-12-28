@@ -37,8 +37,9 @@ On Windows without `python3`, run `py -m http.server 8080 --directory dist`.
 - `index.html` — semantic markup, hero, interactive builder, connected hub, stacked discipline cards, closing section
 - `atelier.css` — responsive layout, local `@font-face` definitions, color tokens, motion & reduced-motion rules
 - `atelier.js` — spring-physics hero mark, scroll progress, chapter rail, interactive previews
-- `planner.js` — smart multi-intent project planner engine (typo-tolerant scoring, live suggestions, optional `window.W4_PLANNER_API` backend adapter)
-- `worker/planner-api.js` — optional Cloudflare Worker backend endpoint template for when migrating off GitHub Pages
+- `planner.js` — auto-routing engine across 5 diagnostic tools + live browser DoH DNS & RDAP domain checks
+- `report.html` / `report.css` / `report.js` — dedicated shareable diagnostic hub (live DNS/mail audit, time-leak calculator, launch checklist, SEO/AI visibility audit, reliability risk audit, and lead invite)
+- `worker/audit-api.js` — optional Cloudflare Worker backend for PageSpeed Insights, HTML/robots inspection, Workers AI summaries, and lead capture
 - `assets/` — subsetted `.woff` + fallback `.ttf` fonts, SIL OFL licenses, responsive WebP images, `grain.png`, adaptive `favicon.svg`, and untouched reference SVGs
 - `scripts/check.mjs` — zero-dependency static verification script
 - `scripts/build.mjs` — outputs deploy-ready `dist/` (including `.nojekyll`, Cloudflare-ready `_headers`, and `build-info.json`)

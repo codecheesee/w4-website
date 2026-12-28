@@ -336,95 +336,159 @@
   });
 
   /* =============================================================
-     SMART PROJECT PLANNER (multi-intent local engine + API adapter)
+     AUTO-ROUTING COMMAND BAR (zero lag, progressive reveal -> report.html)
      ============================================================= */
   const builderForm = document.getElementById('builderForm');
   const builderInput = document.getElementById('builderInput');
-  const builderSuggest = document.getElementById('builderSuggest');
-  const builderResult = document.getElementById('builderResult');
-  const brBadge = document.getElementById('brBadge');
-  const brTitle = document.getElementById('brTitle');
-  const brSource = document.getElementById('brSource');
-  const brSummary = document.getElementById('brSummary');
-  const brTags = document.getElementById('brTags');
-  const brSteps = document.getElementById('brSteps');
-  const brLinks = document.getElementById('brLinks');
-  const chipBtns = [...document.querySelectorAll('.chip-btn')];
+  const cmdSubmit = document.getElementById('cmdSubmit');
+  const cmdDetect = document.getElementById('cmdDetect');
+  const cmdDetectText = document.getElementById('cmdDetectText');
+  const cmdStage = document.getElementById('cmdStage');
+  const cmdStepEls = [...document.querySelectorAll('#cmdSteps li')];
+  const cmdStep1Label = document.getElementById('cmdStep1Label');
+  const cmdPreview = document.getElementById('cmdPreview');
+  const cpBadge = document.getElementById('cpBadge');
+  const cpScore = document.getElementById('cpScore');
+  const cpTitle = document.getElementById('cpTitle');
+  const cpSummary = document.getElementById('cpSummary');
+  const cpMini = document.getElementById('cpMini');
+  const cpOpenReport = document.getElementById('cpOpenReport');
+  const cpReset = document.getElementById('cpReset');
+  const tryLinks = [...document.querySelectorAll('.try-link')];
 
   function escHtml(s) {
     return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
-  function renderPlan(plan) {
-    if (!plan || !builderResult) return;
-    brBadge.textContent = plan.badge || 'Suggested roadmap';
-    brBadge.className = 'br-badge' + (plan.kind === 'guide' ? ' is-guide' : (plan.badge === 'Combined roadmap' ? ' is-combined' : ''));
-    brTitle.textContent = plan.title;
-    brSource.textContent = plan.source === 'api' ? 'Backend match' : 'Instant match';
-    brSummary.textContent = plan.summary;
+  function updateDetectHint(val) {
+    if (!window.W4Planner || !cmdDetect || !cmdDetectText) return;
+    const trimmed = (val || '').trim();
+    if (!trimmed) {
+      cmdDetect.className = 'cmd-detect';
+      cmdDetectText.textContent = 'Auto-detects URLs, workflows, stores, SEO & reliability';
+      return;
+    }
+    const det = window.W4Planner.detect(trimmed);
+    const toneMap = {
+      site_audit: 'is-domain',
+      seo_ai: 'is-domain',
+      time_leak: 'is-workflow',
+      launch_check: 'is-launch',
+      reliability: 'is-risk',
+      guided: 'is-live'
+    };
+    cmdDetect.className = 'cmd-detect ' + (toneMap[det.mode] || 'is-live');
+    cmdDetectText.textContent = det.meta.hint;
+  }
 
-    if (plan.matchedTerms && plan.matchedTerms.length) {
-      brTags.innerHTML = '<span>Matched:</span>' + plan.matchedTerms.map(t => '<span class="br-tag">' + escHtml(t) + '</span>').join('');
-      brTags.hidden = false;
-    } else {
-      brTags.hidden = true;
+  function setStep(idx) {
+    cmdStepEls.forEach((li, i) => {
+      li.classList.toggle('is-done', i < idx);
+      li.classList.toggle('is-now', i === idx);
+    });
+  }
+
+  let runSeq = 0;
+  const waitMs = ms => (isReduced() ? Promise.resolve() : new Promise(r => setTimeout(r, ms)));
+
+  async function runCommandBar(rawVal) {
+    if (!window.W4Planner || !cmdStage) return;
+    const seq = ++runSeq;
+    const det = window.W4Planner.detect(rawVal);
+
+    cmdStage.hidden = false;
+    cmdPreview.hidden = true;
+    cpMini.hidden = true;
+    cpScore.hidden = true;
+    if (cmdSubmit) cmdSubmit.disabled = true;
+
+    if (cmdStep1Label) {
+      cmdStep1Label.textContent = det.domain
+        ? 'Checking live DNS & domain'
+        : 'Opening ' + det.meta.shortLabel;
     }
 
-    brSteps.innerHTML = (plan.steps || []).map(s => '<div class="br-step"><b>' + escHtml(s[0]) + '</b>' + escHtml(s[1]) + '</div>').join('');
-    brLinks.innerHTML = (plan.links || []).map(l => '<a class="br-link" href="' + escHtml(l.href) + '">Explore ' + escHtml(l.label) + ' <span aria-hidden="true">→</span></a>').join('');
-    builderResult.hidden = false;
+    setStep(0);
+    await waitMs(180);
+    if (seq !== runSeq) return;
+
+    setStep(1);
+    let dnsResult = null;
+    if (det.domain) {
+      dnsResult = await window.W4Planner.runLiveDomainCheck(det.domain);
+    } else {
+      await waitMs(280);
+    }
+    if (seq !== runSeq) return;
+
+    setStep(2);
+    await waitMs(180);
+    if (seq !== runSeq) return;
+
+    setStep(3);
+
+    // Populate clean executive preview card
+    cpBadge.textContent = det.meta.badge;
+    cpTitle.textContent = det.domain ? det.domain + ' — ' + det.meta.shortLabel : det.meta.title;
+
+    if (dnsResult && dnsResult.source === 'live-dns') {
+      if (dnsResult.score !== null) {
+        cpScore.textContent = 'Mail & Domain: ' + dnsResult.score + '/100';
+        cpScore.hidden = false;
+      }
+      cpSummary.textContent = dnsResult.topIssues.length
+        ? dnsResult.topIssues.length + ' item' + (dnsResult.topIssues.length > 1 ? 's' : '') + ' worth fixing first. Open the full report to inspect each DNS record and next step.'
+        : 'Your mail authentication records look solid. Open the full report to see details and speed/SEO checks.';
+      cpMini.innerHTML = dnsResult.checks.slice(0, 3).map(c =>
+        '<div class="cp-tile is-' + escHtml(c.status) + '"><b>' + escHtml(c.label.split(' (')[0]) + '</b><span>' + escHtml(c.value) + '</span></div>'
+      ).join('');
+      cpMini.hidden = false;
+    } else {
+      cpSummary.textContent = det.meta.summary;
+    }
+
+    const hashState = window.W4Planner.encodeState({
+      mode: det.mode,
+      query: det.query,
+      domain: det.domain,
+      subtype: det.subtype,
+      dns: dnsResult
+    });
+    cpOpenReport.href = 'report.html' + (hashState ? '#' + hashState : '');
+    cpOpenReport.innerHTML = escHtml(det.meta.cta) + ' <span aria-hidden="true">→</span>';
+    cmdPreview.hidden = false;
+    if (cmdSubmit) cmdSubmit.disabled = false;
   }
 
-  let sugTimer = 0;
-
-  async function runPlanner(text) {
-    if (!window.W4Planner) return;
-    clearTimeout(sugTimer);
-    if (builderSuggest) builderSuggest.hidden = true;
-    const plan = await window.W4Planner.resolve(text, window.W4_PLANNER_API || '');
-    renderPlan(plan);
-  }
-
-  chipBtns.forEach(btn => {
+  tryLinks.forEach(btn => {
     btn.addEventListener('click', () => {
-      builderInput.value = btn.dataset.prompt;
-      chipBtns.forEach(c => c.classList.toggle('is-active', c === btn));
-      runPlanner(btn.dataset.prompt);
+      if (!builderInput) return;
+      builderInput.value = btn.dataset.try;
+      updateDetectHint(btn.dataset.try);
+      runCommandBar(btn.dataset.try);
     });
   });
 
-  if (builderForm && builderInput) {
-    builderInput.addEventListener('input', () => {
-      chipBtns.forEach(c => c.classList.remove('is-active'));
-      clearTimeout(sugTimer);
-      sugTimer = setTimeout(() => {
-        if (!window.W4Planner || !builderSuggest) return;
-        const hits = window.W4Planner.suggest(builderInput.value);
-        if (!hits.length) {
-          builderSuggest.hidden = true;
-          return;
-        }
-        builderSuggest.innerHTML = '<span class="sug-label">Matching:</span>' +
-          hits.map(h => '<button type="button" class="sug-btn" data-sug="' + escHtml(h.title) + '">' + escHtml(h.title) + '</button>').join('');
-        builderSuggest.hidden = false;
-        builderSuggest.querySelectorAll('.sug-btn').forEach(sb => {
-          sb.addEventListener('click', () => {
-            builderInput.value = sb.dataset.sug;
-            runPlanner(sb.dataset.sug);
-          });
-        });
-      }, 120);
-    });
+  if (builderInput) {
+    builderInput.addEventListener('input', () => updateDetectHint(builderInput.value));
+  }
 
+  if (builderForm && builderInput) {
     builderForm.addEventListener('submit', e => {
       e.preventDefault();
-      runPlanner(builderInput.value);
+      runCommandBar(builderInput.value);
     });
-    builderInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        builderForm.requestSubmit?.() || builderForm.dispatchEvent(new Event('submit', { cancelable: true }));
-      }
+  }
+
+  if (cpReset && builderInput) {
+    cpReset.addEventListener('click', () => {
+      runSeq++;
+      cmdStage.hidden = true;
+      cmdPreview.hidden = true;
+      if (cmdSubmit) cmdSubmit.disabled = false;
+      builderInput.value = '';
+      updateDetectHint('');
+      builderInput.focus();
     });
   }
 

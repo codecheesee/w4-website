@@ -13,9 +13,9 @@
   <link rel="preload" href="assets/body.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/body-bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/mono.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="atelier.css">
-  <script defer src="planner.js"></script>
-  <script defer src="atelier.js"></script>
+  <link rel="stylesheet" href="atelier.css?v=3">
+  <script defer src="planner.js?v=3"></script>
+  <script defer src="atelier.js?v=3"></script>
 </head>
 <body>
 <a class="skip-link" href="#story">Skip to content</a>
@@ -94,40 +94,61 @@
     </div>
   </section>
 
-  <!-- DEDICATED SMART PROJECT PLANNER SECTION -->
+  <!-- SMART AUTO-ROUTING DIAGNOSTIC COMMAND BAR -->
   <section class="builder-section" id="builder" aria-labelledby="builderHeading">
     <div class="container">
       <div class="builder-wrap reveal">
-        <span class="num">PROJECT PLANNER</span>
-        <h2 class="builder-title" id="builderHeading">Where is work slowing down?</h2>
-        <p class="builder-sub">Describe a bottleneck or goal. Get a practical starting roadmap matched to your business.</p>
-        <form class="builder-box" id="builderForm" autocomplete="off">
-          <label class="sr-only" for="builderInput">Describe what your business wants to improve</label>
-          <textarea id="builderInput" rows="2" placeholder="e.g. Booking site for a clinic that sends WhatsApp reminders…"></textarea>
-          <div class="builder-suggest" id="builderSuggest" aria-live="polite" hidden></div>
-          <div class="builder-bar">
-            <div class="builder-chips" role="group" aria-label="Example goals">
-              <button type="button" class="chip-btn" data-prompt="Redesign our website so more visitors trust us and inquire.">New website</button>
-              <button type="button" class="chip-btn" data-prompt="Build a booking site that sends WhatsApp reminders automatically.">Bookings + reminders</button>
-              <button type="button" class="chip-btn" data-prompt="Replace manual spreadsheets with a client portal and approvals.">Replace spreadsheets</button>
-              <button type="button" class="chip-btn" data-prompt="Fix our slow mobile website and improve Google SEO.">Speed &amp; Google</button>
-              <button type="button" class="chip-btn" data-prompt="Monitor our site, run daily backups and prevent downtime.">Backups &amp; uptime</button>
-            </div>
-            <button type="submit" class="builder-go" aria-label="Generate starting roadmap">
-              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+        <span class="num">SMART DIAGNOSTIC</span>
+        <h2 class="builder-title" id="builderHeading">Paste your link or describe<br>what’s slowing you down.</h2>
+        <p class="builder-sub">We automatically detect whether you need a live site &amp; email check, a time-leak estimate, a launch checklist, or a reliability audit.</p>
+
+        <form class="cmd-shell" id="builderForm" autocomplete="off">
+          <div class="cmd-box">
+            <span class="cmd-spark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </span>
+            <label class="sr-only" for="builderInput">Paste a website URL or describe a business goal</label>
+            <input id="builderInput" type="text" placeholder="shoris.tech  ·  “wasting hours on WhatsApp”  ·  “booking site”" autocomplete="off" spellcheck="false">
+            <button type="submit" class="cmd-go" id="cmdSubmit" aria-label="Analyze and open diagnostic report">
+              <span>Analyze</span>
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
             </button>
           </div>
-        </form>
-        <div class="builder-result" id="builderResult" aria-live="polite" hidden>
-          <div class="br-head">
-            <span class="br-badge" id="brBadge">Suggested roadmap</span>
-            <strong id="brTitle">How W4 would approach this</strong>
-            <span class="br-source" id="brSource">Instant match</span>
+          <div class="cmd-meta">
+            <div class="cmd-detect" id="cmdDetect" aria-live="polite">
+              <i class="cmd-dot" aria-hidden="true"></i>
+              <span id="cmdDetectText">Auto-detects URLs, workflows, stores, SEO &amp; reliability</span>
+            </div>
+            <div class="cmd-tries" role="group" aria-label="Quick examples">
+              <span class="try-lbl">Try</span>
+              <button type="button" class="try-link" data-try="shoris.tech">shoris.tech</button>
+              <button type="button" class="try-link" data-try="Wasting hours replying to WhatsApp and quotes">WhatsApp hours</button>
+              <button type="button" class="try-link" data-try="Build a clinic booking site">Booking launch</button>
+            </div>
           </div>
-          <p id="brSummary"></p>
-          <div class="br-tags" id="brTags" hidden></div>
-          <div class="br-steps" id="brSteps"></div>
-          <div class="br-links" id="brLinks"></div>
+        </form>
+
+        <!-- Clean progressive inline status stream + compact executive preview -->
+        <div class="cmd-stage" id="cmdStage" aria-live="polite" hidden>
+          <ol class="cmd-steps" id="cmdSteps">
+            <li data-st="0"><i aria-hidden="true"></i><span>Reading your input</span></li>
+            <li data-st="1"><i aria-hidden="true"></i><span id="cmdStep1Label">Selecting the right diagnostic</span></li>
+            <li data-st="2"><i aria-hidden="true"></i><span>Preparing your report</span></li>
+          </ol>
+
+          <div class="cmd-preview" id="cmdPreview" hidden>
+            <div class="cp-head">
+              <span class="cp-badge" id="cpBadge">Website, Mail &amp; Trust</span>
+              <span class="cp-score" id="cpScore" hidden></span>
+            </div>
+            <h3 id="cpTitle">Live Website &amp; Mail Audit</h3>
+            <p id="cpSummary"></p>
+            <div class="cp-mini" id="cpMini" hidden></div>
+            <div class="cp-actions">
+              <a class="cp-primary" id="cpOpenReport" href="report.html">Open full report <span aria-hidden="true">→</span></a>
+              <button type="button" class="cp-reset" id="cpReset">Run another</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

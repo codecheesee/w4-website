@@ -1,335 +1,297 @@
-/* W4 Smart Project Planner — shared client-side engine with optional backend API adapter */
+/* W4 Smart Auto-Routing Engine — detects domains, goals & bottlenecks for all 5 audit tools */
 (function (root) {
   'use strict';
 
-  const GREETING_RE = /^(?:hi|hello|hey|yo|hola|namaste|help|test|testing|ok|okay|thanks|thank you|\?+|\.+)$/i;
+  const GREETING_RE = /^(?:hi|hello|hey|yo|hola|namaste|help|test|testing|ok|okay|thanks|thank you|not sure|idk|\?+|\.+)$/i;
+  const DOMAIN_RE = /(?:https?:\/\/)?(?:www\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:com|net|org|io|co|ai|app|dev|tech|in|uk|us|ca|au|de|fr|sg|ae|biz|info|shop|store|online|site|me|studio|agency|design|cloud|xyz|edu|gov|health|clinic|dental)(?:\/[^\s]*)?)/i;
 
-  const INTENTS = [
-    {
-      id: 'booking',
-      discipline: 'engineering',
-      disciplineLabel: '02 / Engineering',
-      href: '#engineering',
-      title: 'Online Booking & Scheduling System',
-      summary: 'Let customers pick open slots anytime while keeping your team calendar, notes and confirmations aligned.',
-      terms: ['book', 'booking', 'bookings', 'appointment', 'appointments', 'schedule', 'scheduling', 'calendar', 'slot', 'slots', 'reservation', 'reservations', 'clinic', 'dental', 'dentist', 'doctor', 'salon', 'spa', 'studio', 'class', 'classes', 'tutor', 'consult', 'consultation', 'table', 'restaurant'],
-      phrases: ['book online', 'booking site', 'appointment system', 'time slot'],
-      steps: [
-        ['01 / FLOW', 'Map services, hours, buffers & customer details'],
-        ['02 / BUILD', 'Connect live booking page to your calendar'],
-        ['03 / CONFIRM', 'Automate instant confirmations & reminders']
-      ]
-    },
-    {
-      id: 'ecommerce',
-      discipline: 'engineering',
-      disciplineLabel: '02 / Engineering',
-      href: '#engineering',
-      title: 'Online Store & Order Workflow',
-      summary: 'Create a fast storefront that makes browsing effortless and keeps inventory, payments and order updates in sync.',
-      terms: ['store', 'shop', 'ecommerce', 'e-commerce', 'cart', 'checkout', 'product', 'products', 'catalog', 'catalogue', 'order', 'orders', 'buy', 'sell', 'selling', 'shopify', 'payment', 'payments', 'stripe', 'razorpay', 'upi', 'shipping', 'retail', 'bakery', 'clothing', 'menu'],
-      phrases: ['online store', 'sell online', 'product catalog', 'order system'],
-      steps: [
-        ['01 / STOREFRONT', 'Design clear categories, product pages & checkout'],
-        ['02 / ORDERS', 'Link payments, receipts & order status tracking'],
-        ['03 / FOLLOW-UP', 'Send delivery updates & post-order care automatically']
-      ]
-    },
-    {
-      id: 'messaging',
-      discipline: 'automation',
-      disciplineLabel: '03 / Automation',
-      href: '#automation',
-      title: 'Inbox, WhatsApp & Lead Follow-ups',
-      summary: 'Capture every message once and reply on schedule so warm inquiries never go cold.',
-      terms: ['whatsapp', 'wa', 'chat', 'chatbot', 'inbox', 'message', 'messages', 'messaging', 'reply', 'replies', 'lead', 'leads', 'inquiry', 'inquiries', 'enquiry', 'enquiries', 'dm', 'instagram', 'support', 'faq', 'greeting', 'email', 'emails', 'sms', 'notification', 'notifications', 'reminder', 'reminders'],
-      phrases: ['auto reply', 'follow up', 'follow-up', 'whatsapp reminder', 'whatsapp bot', 'capture leads'],
-      steps: [
-        ['01 / CAPTURE', 'Collect website, email & chat inquiries in one queue'],
-        ['02 / RESPOND', 'Send instant helpful acknowledgements & FAQs'],
-        ['03 / ROUTE', 'Alert your team only when a human reply is needed']
-      ]
-    },
-    {
-      id: 'automation',
-      discipline: 'automation',
-      disciplineLabel: '03 / Automation',
-      href: '#automation',
-      title: 'Workflow & Invoice Automation',
-      summary: 'Eliminate repetitive copy-pasting between forms, calendars, sheets and invoices so your team focuses on real work.',
-      terms: ['automat', 'automation', 'automate', 'automated', 'workflow', 'workflows', 'autopilot', 'manual', 'repetitive', 'zapier', 'sync', 'connect', 'integration', 'integrations', 'invoice', 'invoices', 'invoicing', 'billing', 'receipt', 'receipts', 'quote', 'quotes', 'handoff', 'handoffs', 'reminder', 'reminders', 'followup', 'follow-up'],
-      phrases: ['save time', 'stop doing manually', 'auto invoice', 'send reminders', 'connect tools'],
-      steps: [
-        ['01 / TRIGGER', 'Spot repetitive handoffs that start from an event'],
-        ['02 / CONNECT', 'Link forms, calendar, sheets & invoicing cleanly'],
-        ['03 / VERIFY', 'Add clear status checks so nothing silently drops']
-      ]
-    },
-    {
-      id: 'portal',
-      discipline: 'engineering',
-      disciplineLabel: '02 / Engineering',
-      href: '#engineering',
-      title: 'Custom CRM, Portal or Internal Tool',
-      summary: 'Replace fragile spreadsheets with one shared workspace built around your exact approvals, jobs and team roles.',
-      terms: ['crm', 'portal', 'dashboard', 'tool', 'tools', 'internal', 'spreadsheet', 'spreadsheets', 'excel', 'sheet', 'sheets', 'airtable', 'notion', 'tracking', 'tracker', 'track', 'approval', 'approvals', 'inventory', 'staff', 'team', 'client', 'clients', 'admin', 'system', 'app', 'software', 'database', 'report', 'reports', 'workspace', 'erp', 'job', 'jobs', 'project'],
-      phrases: ['replace spreadsheet', 'client portal', 'internal tool', 'custom software', 'admin panel', 'track orders'],
-      steps: [
-        ['01 / MAP', 'Simplify existing spreadsheets & team steps'],
-        ['02 / BUILD', 'Create clear views, approvals & role access'],
-        ['03 / HANDOVER', 'Keep it simple enough for anyone on staff to use']
-      ]
-    },
-    {
-      id: 'performance',
-      discipline: 'reliability',
-      disciplineLabel: '04 / Reliability',
-      href: '#reliability',
-      title: 'Speed, Mobile & SEO Upgrade',
-      summary: 'Make your existing site load fast, read cleanly on phones and rank clearly for people searching for your work.',
-      terms: ['slow', 'speed', 'fast', 'faster', 'lag', 'laggy', 'performance', 'lighthouse', 'seo', 'google', 'rank', 'ranking', 'search', 'traffic', 'visibility', 'mobile', 'phone', 'responsive', 'accessibility', 'a11y', 'cwv', 'vitals', 'fix', 'broken', 'bug', 'bugs', 'audit', 'optimize', 'optimise'],
-      phrases: ['too slow', 'mobile friendly', 'show up on google', 'core web vitals', 'page speed'],
-      steps: [
-        ['01 / AUDIT', 'Pinpoint heavy assets, layout shifts & crawl blockers'],
-        ['02 / TUNE', 'Optimize images, fonts, mobile tap targets & metadata'],
-        ['03 / VERIFY', 'Check clean scores across phone, tablet & desktop']
-      ]
-    },
-    {
-      id: 'reliability',
-      discipline: 'reliability',
-      disciplineLabel: '04 / Reliability',
-      href: '#reliability',
-      title: 'Monitoring, Backups & Peace of Mind',
-      summary: 'Add quiet health checks, off-site backups and fast recovery so outages do not cost you orders or reputation.',
-      terms: ['monitor', 'monitoring', 'backup', 'backups', 'uptime', 'downtime', 'down', 'crash', 'crashes', 'outage', 'recover', 'recovery', 'restore', 'protect', 'protection', 'safe', 'safety', 'security', 'secure', 'ssl', 'https', 'watch', 'alert', 'alerts', 'reliable', 'reliability', 'maintenance', 'maintain', 'host', 'hosting', 'cloudflare'],
-      phrases: ['24/7', 'keep running', 'site down', 'daily backup', 'peace of mind'],
-      steps: [
-        ['01 / WATCH', 'Monitor pages, forms & handoffs continuously'],
-        ['02 / BACKUP', 'Keep versioned snapshots separate from production'],
-        ['03 / RECOVER', 'Document fast rollback steps when anything stalls']
-      ]
-    },
-    {
-      id: 'website',
-      discipline: 'design',
-      disciplineLabel: '01 / Design',
+  const MODES = {
+    site_audit: {
+      id: 'site_audit',
+      shortLabel: 'Site & Mail Audit',
+      badge: 'Website, Mail & Trust',
+      title: 'Live Website & Mail Audit',
+      hint: 'Domain detected · Checks MX, SPF, DMARC & registration',
+      cta: 'Open full site audit',
       href: '#design',
-      title: 'Website Design & Brand Clarity',
-      summary: 'Turn scattered pages into a sharp website that explains what you sell in seconds and brings more inquiries in.',
-      terms: ['website', 'web', 'site', 'page', 'pages', 'landing', 'redesign', 'design', 'brand', 'branding', 'logo', 'identity', 'colors', 'colours', 'typography', 'portfolio', 'agency', 'company', 'business', 'startup', 'modern', 'clean', 'refresh', 'rebrand', 'look', 'ux', 'ui', 'copy', 'content', 'build', 'launch', 'new'],
-      phrases: ['new website', 'redesign website', 'landing page', 'brand identity', 'first impression'],
-      steps: [
-        ['01 / CLARIFY', 'Sharpen message, offer & primary customer path'],
-        ['02 / DESIGN', 'Craft desktop, mobile & consistent brand tokens'],
-        ['03 / LAUNCH', 'Ship fast, accessible pages ready to grow']
-      ]
+      summary: 'Checks whether your domain delivers email reliably, exposes clean registration details, and highlights key speed and search basics.'
+    },
+    time_leak: {
+      id: 'time_leak',
+      shortLabel: 'Time-Leak Calculator',
+      badge: 'Workflow & Automation',
+      title: 'Time-Leak & Automation Calculator',
+      hint: 'Manual work detected · Estimates hours & cost reclaimed',
+      cta: 'Calculate hours saved',
+      href: '#automation',
+      summary: 'Quantifies how much team time disappears into repetitive follow-ups, quotes, and status updates — as a transparent editable estimate.'
+    },
+    launch_check: {
+      id: 'launch_check',
+      shortLabel: 'Launch Check',
+      badge: 'Conversion & Launch',
+      title: 'Conversion & Launch Readiness Check',
+      hint: 'New build detected · Interactive 6-point launch check',
+      cta: 'Open launch checklist',
+      href: '#engineering',
+      summary: 'Checks the six fundamentals that turn visitors into booked work — mobile clarity, trust, booking friction, confirmations, tracking and backups.'
+    },
+    seo_ai: {
+      id: 'seo_ai',
+      shortLabel: 'Speed, SEO & AI',
+      badge: 'Search & AI Visibility',
+      title: 'Speed, SEO & AI-Visibility Audit',
+      hint: 'Visibility goal detected · Checks speed, search & AI readiness',
+      cta: 'Open visibility audit',
+      href: '#reliability',
+      summary: 'Reviews the technical signals that affect mobile speed, Google rankings, and whether AI assistants can read and cite your site.'
+    },
+    reliability: {
+      id: 'reliability',
+      shortLabel: 'Risk & Reliability',
+      badge: 'Systems & Safety',
+      title: 'Systems & Reliability Risk Check',
+      hint: 'Operations risk detected · Flags single points of failure',
+      cta: 'Open reliability audit',
+      href: '#reliability',
+      summary: 'Identifies fragile spreadsheets, manual handoffs, missing off-site backups, and access risks before peak traffic hits.'
+    },
+    guided: {
+      id: 'guided',
+      shortLabel: 'Guided Finder',
+      badge: 'Quick Finder',
+      title: 'Find the right check in 3 clicks',
+      hint: 'Choose a starting point to run the right tool',
+      cta: 'Start 3-click finder',
+      href: '#story',
+      summary: 'Pick whether you already have a site, want to save team hours, or are planning something new — we will open the exact right audit.'
     }
-  ];
-
-  const DISCIPLINE_LINKS = {
-    design: { label: '01 / Design', href: '#design' },
-    engineering: { label: '02 / Engineering', href: '#engineering' },
-    automation: { label: '03 / Automation', href: '#automation' },
-    reliability: { label: '04 / Reliability', href: '#reliability' }
   };
 
-  function tokenize(text) {
-    return (text || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9/\s-]+/g, ' ')
-      .split(/\s+/)
-      .filter(Boolean);
+  function extractDomain(input) {
+    const raw = (input || '').trim();
+    if (!raw || /\be\.g\./i.test(raw) && !/https?:\/\//i.test(raw)) {
+      const m = raw.replace(/\be\.g\.\s*/gi, '').match(DOMAIN_RE);
+      return m ? m[1].split('/')[0].toLowerCase() : null;
+    }
+    const m = raw.match(DOMAIN_RE);
+    return m ? m[1].split('/')[0].toLowerCase() : null;
   }
 
-  function levenshteinSmall(a, b) {
-    if (a === b) return 0;
-    if (Math.abs(a.length - b.length) > 1) return 2;
-    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-    for (let i = 1; i <= a.length; i++) {
-      const cur = [i];
-      for (let j = 1; j <= b.length; j++) {
-        cur[j] = a[i - 1] === b[j - 1]
-          ? prev[j - 1]
-          : 1 + Math.min(prev[j - 1], prev[j], cur[j - 1]);
-      }
-      prev = cur;
-    }
-    return prev[b.length];
-  }
-
-  function scoreIntent(intent, rawLower, tokens) {
-    let score = 0;
-    const matched = [];
-    for (const phrase of intent.phrases) {
-      if (rawLower.includes(phrase)) {
-        score += 4.5;
-        matched.push(phrase);
-      }
-    }
-    for (const token of tokens) {
-      if (token.length < 2) continue;
-      for (const term of intent.terms) {
-        if (token === term) {
-          score += 3;
-          matched.push(term);
-          break;
-        }
-        if (token.length >= 4 && (term.startsWith(token) || token.startsWith(term))) {
-          score += 1.6;
-          matched.push(term);
-          break;
-        }
-        if (token.length >= 5 && term.length >= 5 && levenshteinSmall(token, term) === 1) {
-          score += 1.3;
-          matched.push(term);
-          break;
-        }
-      }
-    }
-    return { intent, score, matched: [...new Set(matched)].slice(0, 4) };
-  }
-
-  function match(input) {
+  function detect(input) {
     const clean = (input || '').trim();
-    if (!clean) {
-      return {
-        kind: 'guide',
-        badge: 'Try a goal',
-        title: 'What would make work easier right now?',
-        summary: 'Describe a goal in your own words — like “booking site for a dental clinic” or “automate invoice reminders” — or pick an example above.',
-        steps: [
-          ['01 / EXAMPLE', '“Redesign our slow mobile website”'],
-          ['02 / EXAMPLE', '“Replace Excel sheets with a client portal”'],
-          ['03 / EXAMPLE', '“Send WhatsApp reminders after bookings”']
-        ],
-        links: [DISCIPLINE_LINKS.design, DISCIPLINE_LINKS.engineering],
-        matchedTerms: [],
-        confidence: 'prompt',
-        source: 'local'
-      };
+    if (!clean || clean.length <= 2 || GREETING_RE.test(clean)) {
+      return { mode: 'guided', meta: MODES.guided, domain: null, subtype: 'general', query: clean };
     }
 
-    if (GREETING_RE.test(clean) || clean.length <= 2) {
-      return {
-        kind: 'guide',
-        badge: 'Happy to help',
-        title: 'Hi — tell us what you want to improve.',
-        summary: 'Share a sentence about your business or bottleneck and we will suggest the right starting path across design, engineering, automation and reliability.',
-        steps: [
-          ['WEBSITE', 'Clearer first impression & mobile speed'],
-          ['SYSTEMS', 'Bookings, portals & clean team tools'],
-          ['AUTOMATION', 'Follow-ups, reminders & backups']
-        ],
-        links: [DISCIPLINE_LINKS.design, DISCIPLINE_LINKS.automation],
-        matchedTerms: [],
-        confidence: 'greeting',
-        source: 'local'
-      };
+    const domain = extractDomain(clean);
+    const t = clean.toLowerCase();
+
+    // Determine subtype for checklist tuning
+    let subtype = 'website';
+    if (/store|shop|ecommerce|e-commerce|bakery|retail|cart|checkout|order|upi|razorpay|stripe/.test(t)) subtype = 'store';
+    else if (/book|clinic|dental|dentist|salon|spa|doctor|appointment|reservation|restaurant|calendar|slot/.test(t)) subtype = 'booking';
+
+    const hasSeoAi = /\b(seo|google|rank|ranking|search|traffic|visibility|slow|speed|lag|cwv|lighthouse|vitals|chatgpt|claude|perplexity|ai\s*search|ai\s*visibility|robots|schema|crawl)\b/i.test(t);
+    const hasTimeLeak = /\b(waste|wasting|hours|manual|repetitive|automat|follow.?up|whatsapp|reply|replies|chasing|reminder|reminders|invoice|invoicing|copy.?past|zapier|inbox|dm|lead.?follow|routine|admin)\b/i.test(t);
+    const hasReliability = /\b(excel|sheet|sheets|spreadsheet|spreadsheets|crash|crashes|down|downtime|outage|backup|backups|uptime|monitor|monitoring|security|secure|password|passwords|restore|recover|crm|portal|internal\s*tool|erp|inventory|approval|approvals)\b/i.test(t);
+    const hasLaunch = /\b(build|new\s*site|new\s*web|website|redesign|launch|landing\s*page|brand|store|shop|ecommerce|e-commerce|booking|appointment|clinic|dental|salon|restaurant|bakery|portfolio)\b/i.test(t);
+
+    // Explicit URL/domain with SEO/AI intent -> seo_ai with live domain attached
+    if (domain && hasSeoAi) {
+      return { mode: 'seo_ai', meta: MODES.seo_ai, domain, subtype, query: clean };
+    }
+    // Explicit URL/domain -> live website, mail & trust audit
+    if (domain) {
+      return { mode: 'site_audit', meta: MODES.site_audit, domain, subtype, query: clean };
+    }
+    // Clear time-leak / automation bottleneck (check before launch so "booking site that sends WhatsApp reminders" picks launch OR time_leak intelligently)
+    if (hasTimeLeak && !/new\s*site|redesign|build\s+a\s+(booking|store|shop|website)/i.test(t)) {
+      return { mode: 'time_leak', meta: MODES.time_leak, domain: null, subtype, query: clean };
+    }
+    if (hasReliability && !/new\s*site|build\s+a\s+website/i.test(t)) {
+      return { mode: 'reliability', meta: MODES.reliability, domain: null, subtype, query: clean };
+    }
+    if (hasSeoAi) {
+      return { mode: 'seo_ai', meta: MODES.seo_ai, domain: null, subtype, query: clean };
+    }
+    if (hasLaunch) {
+      return { mode: 'launch_check', meta: MODES.launch_check, domain: null, subtype, query: clean };
+    }
+    if (hasTimeLeak) {
+      return { mode: 'time_leak', meta: MODES.time_leak, domain: null, subtype, query: clean };
+    }
+    if (hasReliability) {
+      return { mode: 'reliability', meta: MODES.reliability, domain: null, subtype, query: clean };
     }
 
-    const rawLower = clean.toLowerCase();
-    const tokens = tokenize(clean);
-    const ranked = INTENTS
-      .map(intent => scoreIntent(intent, rawLower, tokens))
-      .filter(r => r.score > 0)
-      .sort((a, b) => b.score - a.score);
+    return { mode: 'guided', meta: MODES.guided, domain: null, subtype, query: clean };
+  }
 
-    if (!ranked.length) {
-      return {
-        kind: 'fallback',
-        badge: 'Custom scope',
-        title: 'Sounds like a tailored build.',
-        summary: 'Every project starts by understanding the problem before picking tools. Here is the clearest way we would scope “' + clean.slice(0, 64) + (clean.length > 64 ? '…' : '') + '”.',
-        steps: [
-          ['01 / WHY', 'Clarify the goal, users & daily friction'],
-          ['02 / WAY', 'Design, build & connect the simplest solution'],
-          ['03 / WATCH', 'Launch cleanly with monitoring & backups']
-        ],
-        links: [DISCIPLINE_LINKS.design, DISCIPLINE_LINKS.engineering],
-        matchedTerms: [],
-        confidence: 'low',
-        source: 'local'
-      };
+  function encodeState(obj) {
+    try {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch {
+      return '';
+    }
+  }
+
+  function decodeState(hashStr) {
+    try {
+      const raw = (hashStr || '').replace(/^#/, '');
+      if (!raw) return null;
+      const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64 + '==='.slice((b64.length + 3) % 4);
+      const bin = atob(pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      return null;
+    }
+  }
+
+  async function dnsQuery(name, type) {
+    const endpoints = [
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`,
+      `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`
+    ];
+    for (const url of endpoints) {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5000);
+        const res = await fetch(url, { headers: { accept: 'application/dns-json' }, signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) continue;
+        return await res.json();
+      } catch {
+        // try fallback DoH resolver
+      }
+    }
+    return null;
+  }
+
+  function stripQuotes(s) {
+    return String(s || '').replace(/^"|"$/g, '').replace(/"\s+"/g, '').trim();
+  }
+
+  async function runLiveDomainCheck(domain) {
+    const cleanDomain = extractDomain(domain) || String(domain || '').trim().toLowerCase();
+    const [mxRes, txtRes, dmarcRes, rdapRes] = await Promise.all([
+      dnsQuery(cleanDomain, 'MX'),
+      dnsQuery(cleanDomain, 'TXT'),
+      dnsQuery('_dmarc.' + cleanDomain, 'TXT'),
+      (async () => {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 5500);
+          const r = await fetch(`https://rdap.org/domain/${encodeURIComponent(cleanDomain)}`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (!r.ok) return null;
+          return await r.json();
+        } catch {
+          return null;
+        }
+      })()
+    ]);
+
+    const mxRecords = (mxRes?.Answer || []).filter(a => a.type === 15).map(a => a.data);
+    const txtRecords = (txtRes?.Answer || []).filter(a => a.type === 16).map(a => stripQuotes(a.data));
+    const spfRecord = txtRecords.find(r => /^v=spf1\b/i.test(r)) || '';
+    const dmarcRecords = (dmarcRes?.Answer || []).filter(a => a.type === 16).map(a => stripQuotes(a.data));
+    const dmarcRecord = dmarcRecords.find(r => /^v=dmarc1\b/i.test(r)) || '';
+
+    const dnsReachable = Boolean(mxRes || txtRes || dmarcRes);
+    const mxOk = mxRecords.length > 0;
+    const spfOk = Boolean(spfRecord);
+    const dmarcOk = Boolean(dmarcRecord);
+    const dmarcPolicy = dmarcRecord.match(/;\s*p=([a-z]+)/i)?.[1] || (dmarcOk ? 'present' : 'missing');
+
+    let registrar = null;
+    let expiryDate = null;
+    let daysUntilExpiry = null;
+    if (rdapRes) {
+      const expEv = (rdapRes.events || []).find(e => e.eventAction === 'expiration');
+      if (expEv?.eventDate) {
+        expiryDate = expEv.eventDate.slice(0, 10);
+        const ms = new Date(expEv.eventDate).getTime() - Date.now();
+        daysUntilExpiry = Math.round(ms / 86400000);
+      }
+      const regEnt = (rdapRes.entities || []).find(e => (e.roles || []).includes('registrar'));
+      const fn = regEnt?.vcardArray?.[1]?.find(x => x[0] === 'fn');
+      if (fn && fn[3]) registrar = String(fn[3]);
     }
 
-    const primary = ranked[0];
-    const secondary = ranked.slice(1).filter(r => r.score >= 2.2).slice(0, 2);
-    const allMatchedTerms = [...new Set([primary, ...secondary].flatMap(r => r.matched))].slice(0, 5);
+    const checks = [
+      {
+        id: 'mx',
+        label: 'Incoming mail (MX)',
+        status: !dnsReachable ? 'warn' : (mxOk ? 'pass' : 'warn'),
+        value: !dnsReachable ? 'Lookup blocked' : (mxOk ? `${mxRecords.length} record${mxRecords.length > 1 ? 's' : ''} found` : 'Not configured'),
+        note: mxOk ? 'Domain is set up to receive business emails.' : 'No MX records detected — verify if this domain handles email.'
+      },
+      {
+        id: 'spf',
+        label: 'Sender permission (SPF)',
+        status: !dnsReachable ? 'warn' : (spfOk ? 'pass' : 'fail'),
+        value: !dnsReachable ? 'Lookup blocked' : (spfOk ? 'Configured' : 'Missing'),
+        note: spfOk ? 'Helps keep your quotes and replies out of spam.' : 'Missing SPF record increases the chance your emails land in spam.'
+      },
+      {
+        id: 'dmarc',
+        label: 'Spoofing protection (DMARC)',
+        status: !dnsReachable ? 'warn' : (dmarcOk ? (dmarcPolicy === 'none' ? 'warn' : 'pass') : 'fail'),
+        value: !dnsReachable ? 'Lookup blocked' : (dmarcOk ? `Policy: ${dmarcPolicy}` : 'Missing'),
+        note: dmarcOk
+          ? (dmarcPolicy === 'none' ? 'Record exists in monitor-only mode (p=none). Consider quarantine/reject later.' : 'Domain protects against impersonation and phishing.')
+          : 'No DMARC record found — other senders could spoof your domain.'
+      },
+      {
+        id: 'rdap',
+        label: 'Domain renewal (RDAP)',
+        status: daysUntilExpiry === null ? 'info' : (daysUntilExpiry < 30 ? 'fail' : (daysUntilExpiry < 90 ? 'warn' : 'pass')),
+        value: expiryDate ? `Expires ${expiryDate} (${daysUntilExpiry}d)` : 'Not exposed publicly',
+        note: registrar ? `Registrar: ${registrar}.` : 'Some country-code TLDs restrict public RDAP lookups.'
+      }
+    ];
 
-    // Combine disciplines cleanly when multiple intents match (e.g. booking site + WhatsApp reminders)
-    const linkMap = new Map();
-    for (const item of [primary, ...secondary]) {
-      const d = DISCIPLINE_LINKS[item.intent.discipline];
-      if (d && !linkMap.has(d.href)) linkMap.set(d.href, d);
+    let score = 0;
+    let maxScore = 0;
+    for (const c of checks) {
+      if (c.id === 'rdap' && c.status === 'info') continue;
+      maxScore += 25;
+      if (c.status === 'pass') score += 25;
+      else if (c.status === 'warn') score += 12;
     }
+    const pct = maxScore ? Math.round((score / maxScore) * 100) : null;
 
-    const steps = secondary.length
-      ? [
-          primary.intent.steps[0],
-          primary.intent.steps[1],
-          secondary[0].intent.steps[2] || secondary[0].intent.steps[1]
-        ]
-      : primary.intent.steps;
-
-    const summary = secondary.length
-      ? primary.intent.summary + ' Combined with ' + secondary.map(s => s.intent.title.toLowerCase()).join(' & ') + '.'
-      : primary.intent.summary;
-
-    const confidence = primary.score >= 4.5 ? 'high' : primary.score >= 2.5 ? 'medium' : 'low';
+    const topIssues = checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => c.label + ': ' + c.note);
 
     return {
-      kind: 'plan',
-      id: primary.intent.id,
-      badge: secondary.length ? 'Combined roadmap' : 'Suggested roadmap',
-      title: primary.intent.title,
-      summary,
-      steps,
-      links: [...linkMap.values()],
-      matchedTerms: allMatchedTerms,
-      confidence,
-      source: 'local'
+      domain: cleanDomain,
+      source: dnsReachable ? 'live-dns' : 'unavailable',
+      score: pct,
+      checks,
+      topIssues,
+      mxRecords,
+      spfRecord,
+      dmarcRecord,
+      registrar,
+      expiryDate,
+      checkedAt: new Date().toISOString()
     };
   }
 
-  function suggest(input) {
-    const clean = (input || '').trim();
-    if (clean.length < 3 || GREETING_RE.test(clean)) return [];
-    const rawLower = clean.toLowerCase();
-    const tokens = tokenize(clean);
-    return INTENTS
-      .map(intent => scoreIntent(intent, rawLower, tokens))
-      .filter(r => r.score >= 1.5)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3)
-      .map(r => ({ id: r.intent.id, title: r.intent.title, discipline: r.intent.discipline }));
-  }
-
-  async function resolve(input, apiUrl) {
-    const localPlan = match(input);
-    if (!apiUrl || localPlan.confidence === 'prompt' || localPlan.confidence === 'greeting') {
-      return localPlan;
-    }
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3500);
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: (input || '').trim().slice(0, 400) }),
-        signal: ctrl.signal
-      });
-      clearTimeout(timer);
-      if (!res.ok) return localPlan;
-      const data = await res.json();
-      if (data && data.title && Array.isArray(data.steps)) {
-        return { ...localPlan, ...data, source: 'api' };
-      }
-    } catch {
-      // Graceful fallback to local smart matcher
-    }
-    return localPlan;
-  }
-
-  root.W4Planner = { match, suggest, resolve, intents: INTENTS };
+  root.W4Planner = {
+    MODES,
+    detect,
+    extractDomain,
+    encodeState,
+    decodeState,
+    runLiveDomainCheck
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
