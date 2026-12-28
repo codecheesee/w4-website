@@ -12,9 +12,9 @@
   <link rel="preload" href="assets/body.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/body-bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/mono.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="report.css?v=3">
-  <script defer src="planner.js?v=3"></script>
-  <script defer src="report.js?v=3"></script>
+  <link rel="stylesheet" href="report.css?v=6">
+  <script defer src="planner.js?v=6"></script>
+  <script defer src="report.js?v=6"></script>
 </head>
 <body>
 <a class="skip-link" href="#reportMain">Skip to report</a>
@@ -22,8 +22,8 @@
 <header class="r-nav">
   <div class="r-wrap r-nav-in">
     <a class="r-brand" href="index.html">
-      <strong>W4</strong>
-      <span>Diagnostic Hub</span>
+      <strong translate="no">W4</strong>
+      <span>Diagnostic Report</span>
     </a>
     <a class="r-back" href="index.html#builder">← Back to W4</a>
   </div>
@@ -42,12 +42,21 @@
   <!-- Inline quick re-run input -->
   <form class="r-cmd" id="reportCmd" autocomplete="off">
     <label class="sr-only" for="reportInput">Enter a domain or describe another bottleneck</label>
-    <input id="reportInput" type="text" placeholder="Run another check — paste a domain or describe a goal…" spellcheck="false">
+    <input id="reportInput" type="text" placeholder="Domain or another goal…" spellcheck="false">
     <button type="submit" class="r-cmd-btn">Run →</button>
   </form>
 
-  <!-- Dynamic report canvas -->
-  <section class="r-card" id="reportCanvas" aria-live="polite"></section>
+  <!-- Dynamic report canvas (initial markup reserves layout height to prevent CLS) -->
+  <section class="r-card" id="reportCanvas" data-mode="site_audit" aria-live="polite">
+    <div class="r-head">
+      <div>
+        <span class="r-micro">WEBSITE, MAIL &amp; TRUST</span>
+        <h1>Live Website &amp; Mail Audit</h1>
+        <p class="r-sub">Enter any business domain in the bar above (for example <strong>shoris.tech</strong>) to run real live DNS, mail authentication, and registration checks directly from your browser.</p>
+      </div>
+    </div>
+    <div class="r-note">Zero email gate. Checks MX, SPF, DMARC and public RDAP expiration in seconds.</div>
+  </section>
 
   <!-- Calm zero-pressure lead invite -->
   <section class="lead-card" aria-labelledby="leadHeading">

@@ -209,7 +209,7 @@
     const mxOk = mxRecords.length > 0;
     const spfOk = Boolean(spfRecord);
     const dmarcOk = Boolean(dmarcRecord);
-    const dmarcPolicy = dmarcRecord.match(/;\s*p=([a-z]+)/i)?.[1] || (dmarcOk ? 'present' : 'missing');
+    const dmarcPolicy = (dmarcRecord.match(/;\s*p=([a-z]+)/i)?.[1] || (dmarcOk ? 'present' : 'missing')).toLowerCase();
 
     let registrar = null;
     let expiryDate = null;
@@ -232,23 +232,29 @@
         label: 'Incoming mail (MX)',
         status: !dnsReachable ? 'warn' : (mxOk ? 'pass' : 'warn'),
         value: !dnsReachable ? 'Lookup blocked' : (mxOk ? `${mxRecords.length} record${mxRecords.length > 1 ? 's' : ''} found` : 'Not configured'),
-        note: mxOk ? 'Domain is set up to receive business emails.' : 'No MX records detected — verify if this domain handles email.'
+        note: !dnsReachable
+          ? 'Could not reach DNS resolvers from this network to check MX records.'
+          : (mxOk ? 'Domain is set up to receive business emails.' : 'No MX records detected — verify if this domain handles email.')
       },
       {
         id: 'spf',
         label: 'Sender permission (SPF)',
         status: !dnsReachable ? 'warn' : (spfOk ? 'pass' : 'fail'),
         value: !dnsReachable ? 'Lookup blocked' : (spfOk ? 'Configured' : 'Missing'),
-        note: spfOk ? 'Helps keep your quotes and replies out of spam.' : 'Missing SPF record increases the chance your emails land in spam.'
+        note: !dnsReachable
+          ? 'Could not reach DNS resolvers from this network to check SPF.'
+          : (spfOk ? 'Helps keep your quotes and replies out of spam.' : 'Missing SPF record increases the chance your emails land in spam.')
       },
       {
         id: 'dmarc',
         label: 'Spoofing protection (DMARC)',
         status: !dnsReachable ? 'warn' : (dmarcOk ? (dmarcPolicy === 'none' ? 'warn' : 'pass') : 'fail'),
         value: !dnsReachable ? 'Lookup blocked' : (dmarcOk ? `Policy: ${dmarcPolicy}` : 'Missing'),
-        note: dmarcOk
-          ? (dmarcPolicy === 'none' ? 'Record exists in monitor-only mode (p=none). Consider quarantine/reject later.' : 'Domain protects against impersonation and phishing.')
-          : 'No DMARC record found — other senders could spoof your domain.'
+        note: !dnsReachable
+          ? 'Could not reach DNS resolvers from this network to check DMARC.'
+          : (dmarcOk
+            ? (dmarcPolicy === 'none' ? 'Record exists in monitor-only mode (p=none). Consider quarantine/reject later.' : 'Domain protects against impersonation and phishing.')
+            : 'No DMARC record found — other senders could spoof your domain.')
       },
       {
         id: 'rdap',
@@ -261,15 +267,19 @@
 
     let score = 0;
     let maxScore = 0;
-    for (const c of checks) {
-      if (c.id === 'rdap' && c.status === 'info') continue;
-      maxScore += 25;
-      if (c.status === 'pass') score += 25;
-      else if (c.status === 'warn') score += 12;
+    if (dnsReachable) {
+      for (const c of checks) {
+        if (c.id === 'rdap' && c.status === 'info') continue;
+        maxScore += 25;
+        if (c.status === 'pass') score += 25;
+        else if (c.status === 'warn') score += 12;
+      }
     }
-    const pct = maxScore ? Math.round((score / maxScore) * 100) : null;
+    const pct = dnsReachable && maxScore ? Math.round((score / maxScore) * 100) : null;
 
-    const topIssues = checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => c.label + ': ' + c.note);
+    const topIssues = dnsReachable
+      ? checks.filter(c => c.status === 'fail' || c.status === 'warn').map(c => c.label + ': ' + c.note)
+      : [];
 
     return {
       domain: cleanDomain,

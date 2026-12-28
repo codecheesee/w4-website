@@ -19,13 +19,35 @@
     return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
-  let state = P.decodeState(location.hash) || {
-    mode: 'site_audit',
-    query: '',
-    domain: null,
-    subtype: 'website',
-    dns: null
-  };
+  const VALID_MODES = new Set(['site_audit', 'time_leak', 'launch_check', 'seo_ai', 'reliability', 'guided']);
+  function normalizeState(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { mode: 'site_audit', query: '', domain: null, subtype: 'website', dns: null };
+    }
+    const mode = VALID_MODES.has(raw.mode) ? raw.mode : 'site_audit';
+    const domain = typeof raw.domain === 'string' && raw.domain.trim() ? raw.domain.trim() : null;
+    const query = typeof raw.query === 'string' ? raw.query : '';
+    const subtype = typeof raw.subtype === 'string' ? raw.subtype : 'website';
+    let dns = null;
+    if (raw.dns && typeof raw.dns === 'object' && !Array.isArray(raw.dns) && Array.isArray(raw.dns.checks)) {
+      dns = {
+        ...raw.dns,
+        domain: typeof raw.dns.domain === 'string' ? raw.dns.domain : (domain || ''),
+        source: raw.dns.source === 'live-dns' ? 'live-dns' : 'unavailable',
+        score: raw.dns.source === 'live-dns' && typeof raw.dns.score === 'number' && Number.isFinite(raw.dns.score) ? raw.dns.score : null,
+        checks: raw.dns.checks.filter(c => c && typeof c === 'object'),
+        topIssues: Array.isArray(raw.dns.topIssues) ? raw.dns.topIssues.filter(x => typeof x === 'string') : [],
+        mxRecords: Array.isArray(raw.dns.mxRecords) ? raw.dns.mxRecords.filter(x => typeof x === 'string') : [],
+        spfRecord: typeof raw.dns.spfRecord === 'string' ? raw.dns.spfRecord : '',
+        dmarcRecord: typeof raw.dns.dmarcRecord === 'string' ? raw.dns.dmarcRecord : '',
+        registrar: typeof raw.dns.registrar === 'string' ? raw.dns.registrar : null,
+        expiryDate: typeof raw.dns.expiryDate === 'string' ? raw.dns.expiryDate : null
+      };
+    }
+    return { ...raw, mode, query, domain, subtype, dns };
+  }
+
+  let state = normalizeState(P.decodeState(location.hash));
 
   let latestSummaryText = '';
 
@@ -82,6 +104,26 @@
     modeTabs.forEach(btn => btn.classList.toggle('is-on', btn.dataset.mode === state.mode));
   }
 
+  function scoreRingHtml(value, label, pct, toneClass, idAttr) {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    return `<div class="score-pill${toneClass ? ' ' + toneClass : ''}"${idAttr ? ' id="' + idAttr + '"' : ''}>
+      <strong>${esc(value)}</strong>
+      <span class="sp-lbl">${esc(label)}</span>
+      <span class="sp-bar" aria-hidden="true"><i style="width:${clamped.toFixed(1)}%"></i></span>
+    </div>`;
+  }
+
+  function rawRecordSnippet(id, dns) {
+    if (!dns) return '';
+    if (id === 'mx' && Array.isArray(dns.mxRecords) && dns.mxRecords.length) return dns.mxRecords.join('\n');
+    if (id === 'spf' && typeof dns.spfRecord === 'string' && dns.spfRecord) return dns.spfRecord;
+    if (id === 'dmarc' && typeof dns.dmarcRecord === 'string' && dns.dmarcRecord) return dns.dmarcRecord;
+    if (id === 'rdap' && (dns.registrar || dns.expiryDate)) {
+      return [dns.registrar ? 'Registrar: ' + dns.registrar : '', dns.expiryDate ? 'Expires: ' + dns.expiryDate : ''].filter(Boolean).join('\n');
+    }
+    return '';
+  }
+
   function renderNextSteps(steps) {
     return `<div class="r-actions"><h2>Recommended next steps</h2><ol class="r-steps">${steps.map((s, i) => `<li><b>STEP 0${i + 1}</b>${esc(s)}</li>`).join('')}</ol></div>`;
   }
@@ -104,7 +146,9 @@
     canvas.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => switchMode(b.dataset.jump)));
   }
 
-  async function renderSiteAudit(seoMode) {
+  let renderSeq = 0;
+
+  async function renderSiteAudit(seoMode, seq) {
     const title = seoMode ? 'Speed, SEO & AI-Visibility Audit' : 'Live Website & Mail Audit';
     if (!state.domain && !seoMode) {
       latestSummaryText = 'W4 Website & Mail Audit — Enter a domain above to check MX, SPF, DMARC and RDAP registration live.';
@@ -121,21 +165,31 @@
       canvas.innerHTML = `
         <div class="r-head"><div><span class="r-micro">RUNNING LIVE CHECK</span><h1>Checking ${esc(state.domain)}…</h1>
         <p class="r-sub">Querying MX, SPF, DMARC records and public RDAP registration.</p></div></div>`;
-      state.dns = await P.runLiveDomainCheck(state.domain);
+      const result = await P.runLiveDomainCheck(state.domain);
+      if (seq !== renderSeq) return;
+      state.dns = result;
       persistHash();
     }
 
     const dns = state.dns;
+    const isLiveDns = Boolean(dns && dns.source === 'live-dns');
     let scoreHtml = '';
     let dnsHtml = '';
     if (dns) {
-      const cls = dns.score === null ? '' : (dns.score >= 80 ? '' : (dns.score >= 50 ? ' is-warn' : ' is-fail'));
-      scoreHtml = dns.score !== null ? `<div class="score-pill${cls}"><strong>${dns.score}</strong><span>Mail &amp; DNS</span></div>` : '';
-      dnsHtml = `<div class="r-grid">${dns.checks.map(c => `
-        <div class="chk-row">
-          <div class="chk-top"><strong>${esc(c.label)}</strong><span class="st-tag st-${esc(c.status)}">${esc(c.value)}</span></div>
-          <p class="chk-note">${esc(c.note)}</p>
-        </div>`).join('')}</div>`;
+      const cls = dns.score === null ? '' : (dns.score >= 80 ? '' : (dns.score >= 50 ? 'is-warn' : 'is-fail'));
+      scoreHtml = isLiveDns && dns.score !== null ? scoreRingHtml(dns.score, 'Mail & DNS', dns.score, cls) : '';
+      dnsHtml = `<div class="r-grid">${dns.checks.map(c => {
+        const raw = rawRecordSnippet(c.id, dns);
+        const detailHtml = raw
+          ? `<details class="dr-details"><summary>Inspect live record</summary><pre class="dr-code">${esc(raw)}</pre></details>`
+          : '';
+        return `<div class="chk-row">
+          <div class="chk-body">
+            <div class="chk-top"><strong>${esc(c.label)}</strong><span class="st-tag st-${esc(c.status)}">${esc(c.value)}</span></div>
+            <p class="chk-note">${esc(c.note)}</p>
+          </div>${detailHtml}
+        </div>`;
+      }).join('')}</div>`;
     }
 
     let checklistHtml = '';
@@ -148,10 +202,15 @@
 
     const workerNote = window.W4_AUDIT_API
       ? 'Full mobile PageSpeed Insights & HTML checks are connected via the live audit API.'
-      : 'DNS mail and domain registration checks above ran live in your browser. Share this report below if you would like a full mobile speed and HTML review.';
+      : (dns && !isLiveDns
+        ? 'Your browser or network blocked the live DoH DNS lookup. No fabricated score was generated — run the check again above once online or use the checklist below.'
+        : 'DNS mail and domain registration checks above ran live in your browser. Share this report below if you would like a full mobile speed and HTML review.');
 
+    const topIssues = Array.isArray(dns?.topIssues) ? dns.topIssues : [];
     latestSummaryText = dns
-      ? `W4 ${title} for ${dns.domain} — Mail & DNS score: ${dns.score ?? 'N/A'}/100. ` + (dns.topIssues.length ? 'Issues: ' + dns.topIssues.join(' | ') : 'MX/SPF/DMARC look healthy.')
+      ? (isLiveDns
+        ? `W4 ${title} for ${dns.domain} — Mail & DNS score: ${dns.score ?? 'N/A'}/100. ` + (topIssues.length ? 'Issues: ' + topIssues.join(' | ') : 'MX/SPF/DMARC look healthy.')
+        : `W4 ${title} for ${dns.domain} — Live DNS lookup unavailable from this network.`)
       : `W4 ${title} — Reviewing Core Web Vitals, metadata, robots.txt and AI crawler readiness.`;
 
     canvas.innerHTML = `
@@ -159,7 +218,7 @@
         <div>
           <span class="r-micro">${seoMode ? 'SEARCH & AI VISIBILITY' : 'LIVE DNS & DOMAIN AUDIT'}</span>
           <h1>${dns ? esc(dns.domain) : title}</h1>
-          <p class="r-sub">${dns ? 'Real-time mail authentication and domain health check performed directly in your browser.' : 'Tick what your site already has to spot visibility gaps across Google and AI assistants.'}</p>
+          <p class="r-sub">${dns ? (isLiveDns ? 'Real-time mail authentication and domain health check performed directly in your browser.' : 'Live DNS endpoints were unreachable from this network — retry above when connected.') : 'Tick what your site already has to spot visibility gaps across Google and AI assistants.'}</p>
         </div>
         ${scoreHtml}
       </div>
@@ -167,7 +226,7 @@
       ${checklistHtml}
       <div class="r-note">${esc(workerNote)}</div>
       ${renderNextSteps([
-        dns?.topIssues?.length ? 'Fix any missing SPF or DMARC record so quotes and replies avoid spam.' : 'Keep DNS authentication policies strict and review renewal dates.',
+        topIssues.length ? 'Fix any missing SPF or DMARC record so quotes and replies avoid spam.' : 'Keep DNS authentication policies strict and review renewal dates.',
         'Measure mobile Core Web Vitals (LCP, INP, CLS) on a real phone connection.',
         'Ensure key landing pages expose clear headings, metadata and open AI-crawler access.'
       ])}`;
@@ -180,12 +239,17 @@
   }
 
   function renderTimeLeak() {
-    let curr = 'INR';
-    let inquiries = 40;
-    let mins = 12;
-    let rate = 500;
+    let curr = state.curr === 'USD' ? 'USD' : 'INR';
+    let inquiries = Number(state.inq) >= 5 && Number(state.inq) <= 250 ? Number(state.inq) : 40;
+    let mins = Number(state.mins) >= 3 && Number(state.mins) <= 45 ? Number(state.mins) : 12;
+    const rateCfg = () => curr === 'USD' ? { min: 10, max: 200, step: 5, def: 40 } : { min: 100, max: 3000, step: 50, def: 500 };
+    let rate = (() => {
+      const rc = rateCfg();
+      const n = Number(state.rate);
+      return Number.isFinite(n) && n >= rc.min && n <= rc.max ? n : rc.def;
+    })();
 
-    function update() {
+    function update(syncHash) {
       const weeklyHours = (inquiries * mins) / 60;
       const monthlyHours = Math.round(weeklyHours * 4.33);
       const reclaimableHours = Math.round(monthlyHours * 0.65);
@@ -201,8 +265,16 @@
       canvas.querySelector('#lblMin').textContent = mins + ' min';
       canvas.querySelector('#lblRate').textContent = sym + rate + '/hr';
       latestSummaryText = `W4 Time-Leak Estimate — ~${reclaimableHours} hrs/month (${fmtCost}/month) across ${inquiries} weekly inquiries at ${mins} min manual follow-up each. Editable estimate (65% automatable routine work).`;
+      if (syncHash) {
+        state.inq = inquiries;
+        state.mins = mins;
+        state.rate = rate;
+        state.curr = curr;
+        persistHash();
+      }
     }
 
+    const rc = rateCfg();
     canvas.innerHTML = `
       <div class="r-head">
         <div>
@@ -214,20 +286,20 @@
       <div class="calc-layout">
         <div class="slider-list">
           <div class="curr-toggle" role="group" aria-label="Currency">
-            <button type="button" data-c="INR" class="is-on">INR (₹)</button>
-            <button type="button" data-c="USD">USD ($)</button>
+            <button type="button" data-c="INR" class="${curr === 'INR' ? 'is-on' : ''}">INR (₹)</button>
+            <button type="button" data-c="USD" class="${curr === 'USD' ? 'is-on' : ''}">USD ($)</button>
           </div>
           <div class="sl-row">
-            <label for="slInq">Weekly inquiries / orders <b id="lblInq">40</b></label>
-            <input id="slInq" type="range" min="5" max="250" step="5" value="40">
+            <label for="slInq">Weekly inquiries / orders <b id="lblInq">${inquiries}</b></label>
+            <input id="slInq" type="range" min="5" max="250" step="5" value="${inquiries}">
           </div>
           <div class="sl-row">
-            <label for="slMin">Manual minutes spent per follow-up <b id="lblMin">12 min</b></label>
-            <input id="slMin" type="range" min="3" max="45" step="1" value="12">
+            <label for="slMin">Manual minutes spent per follow-up <b id="lblMin">${mins} min</b></label>
+            <input id="slMin" type="range" min="3" max="45" step="1" value="${mins}">
           </div>
           <div class="sl-row">
-            <label for="slRate">Estimated team hourly cost <b id="lblRate">₹500/hr</b></label>
-            <input id="slRate" type="range" min="15" max="2500" step="25" value="500">
+            <label for="slRate">Estimated team hourly cost <b id="lblRate">${curr === 'INR' ? '₹' : '$'}${rate}/hr</b></label>
+            <input id="slRate" type="range" min="${rc.min}" max="${rc.max}" step="${rc.step}" value="${rate}">
           </div>
         </div>
         <div class="calc-out">
@@ -245,19 +317,20 @@
     const slInq = canvas.querySelector('#slInq');
     const slMin = canvas.querySelector('#slMin');
     const slRate = canvas.querySelector('#slRate');
-    slInq.addEventListener('input', () => { inquiries = +slInq.value; update(); });
-    slMin.addEventListener('input', () => { mins = +slMin.value; update(); });
-    slRate.addEventListener('input', () => { rate = +slRate.value; update(); });
+    slInq.addEventListener('input', () => { inquiries = +slInq.value; update(true); });
+    slMin.addEventListener('input', () => { mins = +slMin.value; update(true); });
+    slRate.addEventListener('input', () => { rate = +slRate.value; update(true); });
     canvas.querySelectorAll('[data-c]').forEach(btn => {
       btn.addEventListener('click', () => {
         curr = btn.dataset.c;
         canvas.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('is-on', b === btn));
-        if (curr === 'USD') { slRate.min = 10; slRate.max = 200; slRate.step = 5; rate = 40; slRate.value = 40; }
-        else { slRate.min = 100; slRate.max = 3000; slRate.step = 50; rate = 500; slRate.value = 500; }
-        update();
+        const nextRc = rateCfg();
+        slRate.min = nextRc.min; slRate.max = nextRc.max; slRate.step = nextRc.step;
+        rate = nextRc.def; slRate.value = nextRc.def;
+        update(true);
       });
     });
-    update();
+    update(false);
   }
 
   function renderLaunchCheck() {
@@ -270,6 +343,8 @@
       const pill = canvas.querySelector('#launchScore');
       pill.querySelector('strong').textContent = pct + '%';
       pill.className = 'score-pill' + (pct >= 80 ? '' : (pct >= 45 ? ' is-warn' : ' is-fail'));
+      const bar = pill.querySelector('.sp-bar i');
+      if (bar) bar.style.width = pct + '%';
       latestSummaryText = `W4 Launch Readiness Check (${type}) — ${checked.size}/${items.length} ready (${pct}%). Missing: ${items.filter((_, i) => !checked.has(i)).map(x => x[0]).join(', ') || 'None'}.`;
     }
 
@@ -280,7 +355,7 @@
           <h1>${type === 'booking' ? 'Booking Site Launch Check' : (type === 'store' ? 'Online Store Launch Check' : 'Website Conversion Check')}</h1>
           <p class="r-sub">Tick what you already have in place to see the biggest gaps before investing in traffic.</p>
         </div>
-        <div class="score-pill is-fail" id="launchScore"><strong>0%</strong><span>Ready</span></div>
+        ${scoreRingHtml('0%', 'Ready', 0, 'is-fail', 'launchScore')}
       </div>
       <div class="cl-list">${items.map((it, i) => `
         <label class="cl-item"><input type="checkbox" data-i="${i}"><div><strong>${esc(it[0])}</strong><small>${esc(it[1])}</small></div></label>`).join('')}
@@ -309,6 +384,8 @@
       const pill = canvas.querySelector('#relScore');
       pill.querySelector('strong').textContent = score;
       pill.className = 'score-pill' + (score >= 80 ? '' : (score >= 40 ? ' is-warn' : ' is-fail'));
+      const bar = pill.querySelector('.sp-bar i');
+      if (bar) bar.style.width = score + '%';
       latestSummaryText = `W4 Reliability Risk Check — Resilience score: ${score}/100. Active risks: ${RELIABILITY_ITEMS.filter((_, i) => risks.has(i)).map(x => x[0]).join(', ') || 'None selected'}.`;
     }
 
@@ -319,7 +396,7 @@
           <h1>Systems &amp; Reliability Risk Audit</h1>
           <p class="r-sub">Tick every risk that currently applies to your business to calculate your resilience score.</p>
         </div>
-        <div class="score-pill" id="relScore"><strong>100</strong><span>Resilience</span></div>
+        ${scoreRingHtml('100', 'Resilience', 100, '', 'relScore')}
       </div>
       <div class="cl-list">${RELIABILITY_ITEMS.map((it, i) => `
         <label class="cl-item"><input type="checkbox" data-i="${i}"><div><strong>${esc(it[0])}</strong><small>${esc(it[1])}</small></div></label>`).join('')}
@@ -342,9 +419,11 @@
   }
 
   function renderCurrent() {
+    const seq = ++renderSeq;
     syncModeTabs();
-    if (state.mode === 'site_audit') return renderSiteAudit(false);
-    if (state.mode === 'seo_ai') return renderSiteAudit(true);
+    canvas.dataset.mode = state.mode;
+    if (state.mode === 'site_audit') return renderSiteAudit(false, seq);
+    if (state.mode === 'seo_ai') return renderSiteAudit(true, seq);
     if (state.mode === 'time_leak') return renderTimeLeak();
     if (state.mode === 'launch_check') return renderLaunchCheck();
     if (state.mode === 'reliability') return renderReliability();
@@ -367,23 +446,28 @@
     await renderCurrent();
   });
 
+  let utilMsgTimer = 0;
+  function flashUtil(text) {
+    utilMsg.textContent = text;
+    clearTimeout(utilMsgTimer);
+    utilMsgTimer = setTimeout(() => { utilMsg.textContent = ''; }, 2400);
+  }
+
   copySummaryBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(latestSummaryText + '\nReport: ' + location.href);
-      utilMsg.textContent = 'Summary copied';
-      setTimeout(() => { utilMsg.textContent = ''; }, 2400);
+      flashUtil('Summary copied');
     } catch {
-      utilMsg.textContent = 'Copy unavailable';
+      flashUtil('Copy unavailable');
     }
   });
 
   copyLinkBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(location.href);
-      utilMsg.textContent = 'Link copied';
-      setTimeout(() => { utilMsg.textContent = ''; }, 2400);
+      flashUtil('Link copied');
     } catch {
-      utilMsg.textContent = 'Copy unavailable';
+      flashUtil('Copy unavailable');
     }
   });
 
@@ -397,6 +481,7 @@
     if (api) {
       leadSubmitBtn.disabled = true;
       leadSubmitBtn.textContent = 'Sending…';
+      let sent = false;
       try {
         const res = await fetch(api.replace(/\/$/, '') + '/api/lead', {
           method: 'POST',
@@ -404,6 +489,7 @@
           body: JSON.stringify({ email, note, domain: state.domain, mode: state.mode, summary: latestSummaryText })
         });
         if (res.ok) {
+          sent = true;
           leadHint.textContent = 'Received — thank you. We will review your report and reply shortly.';
           leadSubmitBtn.textContent = 'Sent ✓';
           return;
@@ -411,7 +497,10 @@
       } catch {
         // Fallback cleanly to mailto
       } finally {
-        leadSubmitBtn.disabled = false;
+        if (!sent) {
+          leadSubmitBtn.disabled = false;
+          leadSubmitBtn.textContent = 'Send this summary to W4 →';
+        }
       }
     }
 
@@ -420,6 +509,14 @@
     const body = encodeURIComponent(`From: ${email}\nNote: ${note || '—'}\n\n${latestSummaryText}\n\nReport link: ${location.href}`);
     location.href = `mailto:${recipient}?subject=${subject}&body=${body}`;
     leadHint.textContent = 'Draft opened in your email app (set window.W4_CONTACT_EMAIL or Cloudflare Worker to automate).';
+  });
+
+  addEventListener('hashchange', () => {
+    const next = P.decodeState(location.hash);
+    if (next) {
+      state = normalizeState(next);
+      renderCurrent();
+    }
   });
 
   renderCurrent();

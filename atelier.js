@@ -336,25 +336,96 @@
   });
 
   /* =============================================================
-     AUTO-ROUTING COMMAND BAR (zero lag, progressive reveal -> report.html)
+     MINIMAL EDITORIAL PLANNER CONTROLLER (-> report.html)
      ============================================================= */
   const builderForm = document.getElementById('builderForm');
   const builderInput = document.getElementById('builderInput');
+  const cmdBox = document.getElementById('cmdBox');
+  const cmdIcon = document.getElementById('cmdIcon');
+  const cmdClear = document.getElementById('cmdClear');
   const cmdSubmit = document.getElementById('cmdSubmit');
+  const cmdSubmitLabel = document.getElementById('cmdSubmitLabel');
   const cmdDetect = document.getElementById('cmdDetect');
   const cmdDetectText = document.getElementById('cmdDetectText');
+  const cmdIdle = document.getElementById('cmdIdle');
   const cmdStage = document.getElementById('cmdStage');
+  const diagConsole = document.getElementById('diagConsole');
+  const dcTarget = document.getElementById('dcTarget');
+  const dcLiveBadge = document.getElementById('dcLiveBadge');
+  const dcProgressFill = document.getElementById('dcProgressFill');
+  const dcLoading = document.getElementById('dcLoading');
   const cmdStepEls = [...document.querySelectorAll('#cmdSteps li')];
   const cmdStep1Label = document.getElementById('cmdStep1Label');
   const cmdPreview = document.getElementById('cmdPreview');
+  const dcGaugeWrap = document.getElementById('dcGaugeWrap');
+  const dcMeterFill = document.getElementById('dcMeterFill');
+  const dcGaugeVal = document.getElementById('dcGaugeVal');
+  const dcGaugeUnit = document.getElementById('dcGaugeUnit');
+  const dcStatusText = document.getElementById('dcStatusText');
   const cpBadge = document.getElementById('cpBadge');
-  const cpScore = document.getElementById('cpScore');
   const cpTitle = document.getElementById('cpTitle');
   const cpSummary = document.getElementById('cpSummary');
+  const cpPanelTitle = document.getElementById('cpPanelTitle');
+  const cpPanelMeta = document.getElementById('cpPanelMeta');
   const cpMini = document.getElementById('cpMini');
   const cpOpenReport = document.getElementById('cpOpenReport');
+  const cpCopyBtn = document.getElementById('cpCopyBtn');
   const cpReset = document.getElementById('cpReset');
-  const tryLinks = [...document.querySelectorAll('.try-link')];
+  const dcSource = document.getElementById('dcSource');
+  const dcCopied = document.getElementById('dcCopied');
+  const tryTriggers = [...document.querySelectorAll('[data-try]')];
+
+  const MODE_ICONS = {
+    idle: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    site_audit: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    seo_ai: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+    time_leak: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+    launch_check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+    reliability: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3.5v5.5c0 4.5-3.2 8-8 9.5-4.8-1.5-8-5-8-9.5V6.5L12 3z"/></svg>',
+    guided: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2z"/></svg>'
+  };
+
+  const STATUS_ICONS = {
+    pass: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-6.5"/></svg>',
+    warn: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v4.5M8 11.8v.1"/></svg>',
+    fail: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg>',
+    info: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.5v3M8 5.2v.1"/></svg>'
+  };
+
+  const LAUNCH_PREVIEW = {
+    booking: [
+      ['Mobile service & pricing clarity', 'Offer and price range visible without calling'],
+      ['One-tap calendar slot picker', 'Real availability cuts back-and-forth chats'],
+      ['Instant booking confirmation', 'Email or WhatsApp reply confirms time & location'],
+      ['Pre-visit reminder & backup watch', 'Reduces missed slots and stalled forms']
+    ],
+    store: [
+      ['Fast mobile product pages', 'Cleanly sized imagery for cellular shoppers'],
+      ['Friction-free cart & checkout', 'Trusted local payments with minimal steps'],
+      ['Delivery & return clarity', 'Removes hesitation before tapping Pay'],
+      ['Order receipt & uptime monitoring', 'Cuts order-status messages and silent outages']
+    ],
+    website: [
+      ['Outcome-led hero & single CTA', 'Visitors grasp what you fix in under 5 seconds'],
+      ['Thumb-ready mobile layout', 'Readable type and 44px tap targets everywhere'],
+      ['Fast inquiry & follow-up path', 'Leads reach the right person with context intact'],
+      ['HTTPS, SEO metadata & backups', 'Foundations locked in from launch day']
+    ]
+  };
+
+  const SEO_PREVIEW = [
+    ['Mobile Core Web Vitals', 'Fast LCP and zero layout shift on real phones'],
+    ['Metadata & heading hierarchy', 'Clear title, description and semantic HTML'],
+    ['robots.txt & AI crawler access', 'Checks GPTBot, ClaudeBot and PerplexityBot'],
+    ['Canonical URL & direct answers', 'Structured copy search & AI tools can cite']
+  ];
+
+  const RISK_PREVIEW = [
+    ['Single-point spreadsheets', 'Silent formula breaks risk live client data'],
+    ['Manual copy-paste handoffs', 'Dropped leads and duplicate billing multiply'],
+    ['Off-site backups & restore test', 'Clean recovery path after bad updates'],
+    ['Alerts & shared admin logins', 'Catch stalled forms before customers notice']
+  ];
 
   function escHtml(s) {
     return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -363,9 +434,12 @@
   function updateDetectHint(val) {
     if (!window.W4Planner || !cmdDetect || !cmdDetectText) return;
     const trimmed = (val || '').trim();
+    if (cmdClear) cmdClear.hidden = !trimmed;
     if (!trimmed) {
       cmdDetect.className = 'cmd-detect';
-      cmdDetectText.textContent = 'Auto-detects URLs, workflows, stores, SEO & reliability';
+      cmdDetectText.textContent = 'Accepts a domain, workflow issue, or new build goal';
+      if (cmdBox) cmdBox.dataset.mode = 'idle';
+      if (cmdIcon) cmdIcon.innerHTML = MODE_ICONS.idle;
       return;
     }
     const det = window.W4Planner.detect(trimmed);
@@ -379,73 +453,124 @@
     };
     cmdDetect.className = 'cmd-detect ' + (toneMap[det.mode] || 'is-live');
     cmdDetectText.textContent = det.meta.hint;
+    if (cmdBox) cmdBox.dataset.mode = det.mode;
+    if (cmdIcon) cmdIcon.innerHTML = MODE_ICONS[det.mode] || MODE_ICONS.idle;
   }
 
-  function setStep(idx) {
+  function setStep(idx, progress) {
     cmdStepEls.forEach((li, i) => {
       li.classList.toggle('is-done', i < idx);
       li.classList.toggle('is-now', i === idx);
     });
+    if (dcProgressFill) {
+      dcProgressFill.style.setProperty('--step-p', String(progress));
+    }
+  }
+
+  let gaugeRaf = 0;
+  function animateGauge(targetPct, unitText, tone, staticLabel, instant) {
+    cancelAnimationFrame(gaugeRaf);
+    if (!dcGaugeWrap || !dcGaugeVal || !dcGaugeUnit) return;
+    dcGaugeWrap.className = 'dc-score-block' + (tone ? ' is-' + tone : '');
+    dcGaugeUnit.textContent = unitText || '/ 100';
+
+    const pct = clamp(Number(targetPct) || 0, 0, 100);
+    if (dcMeterFill) {
+      if (isReduced() || instant) {
+        dcMeterFill.style.width = pct.toFixed(1) + '%';
+      } else {
+        dcMeterFill.style.width = '0%';
+        requestAnimationFrame(() => {
+          dcMeterFill.style.width = pct.toFixed(1) + '%';
+        });
+      }
+    }
+
+    if (staticLabel !== undefined) {
+      dcGaugeVal.textContent = staticLabel;
+      return;
+    }
+
+    if (isReduced()) {
+      dcGaugeVal.textContent = String(Math.round(pct));
+      return;
+    }
+
+    dcGaugeVal.textContent = '0';
+    const start = performance.now();
+    const dur = 520;
+    const tick = now => {
+      const t = clamp((now - start) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      dcGaugeVal.textContent = String(Math.round(pct * ease));
+      if (t < 1) gaugeRaf = requestAnimationFrame(tick);
+      else dcGaugeVal.textContent = String(Math.round(pct));
+    };
+    gaugeRaf = requestAnimationFrame(tick);
+  }
+
+  function rawRecordSnippet(id, dns) {
+    if (!dns) return '';
+    if (id === 'mx' && dns.mxRecords?.length) return dns.mxRecords.join('\n');
+    if (id === 'spf' && dns.spfRecord) return dns.spfRecord;
+    if (id === 'dmarc' && dns.dmarcRecord) return dns.dmarcRecord;
+    if (id === 'rdap' && (dns.registrar || dns.expiryDate)) {
+      return [dns.registrar ? 'Registrar: ' + dns.registrar : '', dns.expiryDate ? 'Expires: ' + dns.expiryDate : ''].filter(Boolean).join('\n');
+    }
+    return '';
   }
 
   let runSeq = 0;
+  let lastSummaryText = '';
   const waitMs = ms => (isReduced() ? Promise.resolve() : new Promise(r => setTimeout(r, ms)));
 
   async function runCommandBar(rawVal) {
     if (!window.W4Planner || !cmdStage) return;
     const seq = ++runSeq;
+    updateDetectHint(rawVal);
     const det = window.W4Planner.detect(rawVal);
 
+    if (cmdIdle) cmdIdle.hidden = true;
     cmdStage.hidden = false;
     cmdPreview.hidden = true;
-    cpMini.hidden = true;
-    cpScore.hidden = true;
+    if (dcLoading) dcLoading.hidden = false;
+    if (dcCopied) dcCopied.textContent = '';
+    if (diagConsole) diagConsole.dataset.mode = det.mode;
+    if (dcTarget) dcTarget.textContent = det.domain || det.meta.shortLabel;
+    if (dcLiveBadge) {
+      dcLiveBadge.textContent = det.domain ? 'Querying' : 'Preparing';
+      dcLiveBadge.className = 'dc-live';
+    }
     if (cmdSubmit) cmdSubmit.disabled = true;
+    if (cmdSubmitLabel) cmdSubmitLabel.textContent = 'Checking…';
 
     if (cmdStep1Label) {
-      cmdStep1Label.textContent = det.domain
-        ? 'Checking live DNS & domain'
-        : 'Opening ' + det.meta.shortLabel;
+      cmdStep1Label.textContent = det.domain ? '02 DNS & RDAP' : '02 ' + det.meta.shortLabel;
     }
 
-    setStep(0);
-    await waitMs(180);
+    setStep(0, 0.22);
+    if (dcStatusText) dcStatusText.textContent = det.domain ? 'Parsed domain ' + det.domain + '…' : 'Routing to ' + det.meta.shortLabel + '…';
+    await waitMs(170);
     if (seq !== runSeq) return;
 
-    setStep(1);
+    setStep(1, 0.58);
     let dnsResult = null;
     if (det.domain) {
+      if (dcStatusText) dcStatusText.textContent = 'Querying MX, SPF, DMARC and RDAP registration for ' + det.domain + '…';
       dnsResult = await window.W4Planner.runLiveDomainCheck(det.domain);
     } else {
-      await waitMs(280);
+      if (dcStatusText) dcStatusText.textContent = 'Preparing ' + det.meta.shortLabel.toLowerCase() + '…';
+      await waitMs(220);
     }
     if (seq !== runSeq) return;
 
-    setStep(2);
-    await waitMs(180);
+    setStep(2, 0.88);
+    if (dcStatusText) dcStatusText.textContent = 'Formatting summary…';
+    await waitMs(120);
     if (seq !== runSeq) return;
 
-    setStep(3);
-
-    // Populate clean executive preview card
-    cpBadge.textContent = det.meta.badge;
-    cpTitle.textContent = det.domain ? det.domain + ' — ' + det.meta.shortLabel : det.meta.title;
-
-    if (dnsResult && dnsResult.source === 'live-dns') {
-      if (dnsResult.score !== null) {
-        cpScore.textContent = 'Mail & Domain: ' + dnsResult.score + '/100';
-        cpScore.hidden = false;
-      }
-      cpSummary.textContent = dnsResult.topIssues.length
-        ? dnsResult.topIssues.length + ' item' + (dnsResult.topIssues.length > 1 ? 's' : '') + ' worth fixing first. Open the full report to inspect each DNS record and next step.'
-        : 'Your mail authentication records look solid. Open the full report to see details and speed/SEO checks.';
-      cpMini.innerHTML = dnsResult.checks.slice(0, 3).map(c =>
-        '<div class="cp-tile is-' + escHtml(c.status) + '"><b>' + escHtml(c.label.split(' (')[0]) + '</b><span>' + escHtml(c.value) + '</span></div>'
-      ).join('');
-      cpMini.hidden = false;
-    } else {
-      cpSummary.textContent = det.meta.summary;
-    }
+    setStep(3, 1);
+    if (dcLoading) dcLoading.hidden = true;
 
     const hashState = window.W4Planner.encodeState({
       mode: det.mode,
@@ -454,23 +579,210 @@
       subtype: det.subtype,
       dns: dnsResult
     });
-    cpOpenReport.href = 'report.html' + (hashState ? '#' + hashState : '');
+    const reportHref = 'report.html' + (hashState ? '#' + hashState : '');
+    cpOpenReport.href = reportHref;
     cpOpenReport.innerHTML = escHtml(det.meta.cta) + ' <span aria-hidden="true">→</span>';
+
+    cpBadge.textContent = det.meta.badge;
+    cpTitle.textContent = det.domain ? det.domain : det.meta.title;
+
+    // 1. Live Domain / Mail / RDAP results
+    if (dnsResult && dnsResult.source === 'live-dns') {
+      const s = dnsResult.score;
+      const tone = s === null ? 'info' : (s >= 80 ? '' : (s >= 50 ? 'warn' : 'fail'));
+      animateGauge(s ?? 0, s === null ? 'N/A' : '/ 100', tone, s === null ? '—' : undefined);
+      if (dcLiveBadge) {
+        dcLiveBadge.textContent = dnsResult.topIssues.length ? dnsResult.topIssues.length + ' to review' : 'Healthy';
+        dcLiveBadge.className = 'dc-live ' + (dnsResult.topIssues.length ? 'is-warn' : 'is-done');
+      }
+      cpSummary.textContent = dnsResult.topIssues.length
+        ? dnsResult.topIssues.length + ' item' + (dnsResult.topIssues.length > 1 ? 's' : '') + ' worth tightening first. Expand any row to inspect the live DNS record.'
+        : 'All detected mail authentication checks look solid. Open the full report to review SEO and speed checks.';
+      cpPanelTitle.textContent = 'Live checks';
+      cpPanelMeta.textContent = dnsResult.checks.length + ' checks · DoH + RDAP';
+      cpMini.innerHTML = dnsResult.checks.map((c, idx) => {
+        const raw = rawRecordSnippet(c.id, dnsResult);
+        const detailHtml = raw
+          ? '<details class="dr-details"><summary>Inspect live record</summary><pre class="dr-code">' + escHtml(raw) + '</pre></details>'
+          : '';
+        return '<div class="diag-row is-' + escHtml(c.status) + '" style="--ri:' + idx + '">'
+          + '<div class="diag-row-main">'
+          + '<div class="dr-left"><span class="dr-icon">' + (STATUS_ICONS[c.status] || STATUS_ICONS.info) + '</span>'
+          + '<div class="dr-copy"><strong>' + escHtml(c.label) + '</strong><p>' + escHtml(c.note) + '</p></div></div>'
+          + '<span class="dr-val">' + escHtml(c.value) + '</span>'
+          + '</div>' + detailHtml + '</div>';
+      }).join('');
+      dcSource.textContent = 'Live DNS via DoH & rdap.org · No email gate · Zero fake scores';
+      lastSummaryText = 'W4 ' + det.meta.title + ' for ' + dnsResult.domain + ' — Mail & DNS: ' + (s ?? 'N/A') + '/100. '
+        + (dnsResult.topIssues.length ? 'Review: ' + dnsResult.topIssues.join(' | ') : 'MX/SPF/DMARC look healthy.');
+    }
+    // 2. Domain lookup blocked / offline
+    else if (det.domain && (!dnsResult || dnsResult.source !== 'live-dns')) {
+      animateGauge(0, 'offline', 'warn', '—');
+      if (dcLiveBadge) { dcLiveBadge.textContent = 'Blocked'; dcLiveBadge.className = 'dc-live is-warn'; }
+      cpSummary.textContent = 'Your browser or network blocked the live DoH lookup. Open the full report to retry or review checklist steps manually.';
+      cpPanelTitle.textContent = 'Lookup status';
+      cpPanelMeta.textContent = 'Network fallback';
+      cpMini.innerHTML = '<div class="diag-row is-warn" style="--ri:0"><div class="diag-row-main"><div class="dr-left"><span class="dr-icon">' + STATUS_ICONS.warn + '</span><div class="dr-copy"><strong>Live DNS unreachable</strong><p>DoH endpoints timed out or were blocked by a firewall/extension. Retry in the full report.</p></div></div><span class="dr-val">Retry</span></div></div>';
+      dcSource.textContent = 'Honest fallback · No fabricated results';
+      lastSummaryText = 'W4 Site & Mail Audit for ' + det.domain + ' — Live DNS lookup unavailable from this network.';
+    }
+    // 3. Time-Leak Calculator (interactive inline preview!)
+    else if (det.mode === 'time_leak') {
+      let inq = 40;
+      let mins = 12;
+      const calcHrs = () => Math.round(((inq * mins) / 60) * 4.33 * 0.65);
+      const calcWk = () => (((inq * mins) / 60) * 0.65).toFixed(1);
+      const initHrs = calcHrs();
+      const initWk = calcWk();
+      animateGauge(clamp((initHrs / 100) * 100, 10, 100), 'hrs / mo', 'warn', String(initHrs));
+      if (dcLiveBadge) { dcLiveBadge.textContent = 'Interactive'; dcLiveBadge.className = 'dc-live is-done'; }
+      cpSummary.textContent = det.meta.summary;
+      cpPanelTitle.textContent = 'Quick time-leak estimate';
+      cpPanelMeta.textContent = 'Editable · 65% routine share';
+      cpMini.innerHTML = '<div class="inline-calc">'
+        + '<div class="ic-metric"><strong id="icHours">~' + initWk + ' hrs / week</strong><span>Out of 100 hrs/mo benchmark</span></div>'
+        + '<div class="ic-bar"><i id="icBar" style="width:' + clamp(initHrs, 8, 100) + '%"></i></div>'
+        + '<div class="ic-sliders">'
+        + '<div class="ic-sl"><label for="icInq">Weekly inquiries <b id="icInqLbl">' + inq + '</b></label><input id="icInq" type="range" min="5" max="200" step="5" value="' + inq + '"></div>'
+        + '<div class="ic-sl"><label for="icMin">Manual mins per follow-up <b id="icMinLbl">' + mins + ' min</b></label><input id="icMin" type="range" min="3" max="45" step="1" value="' + mins + '"></div>'
+        + '</div></div>';
+      const syncInlineCalc = () => {
+        const hrs = calcHrs();
+        const wk = calcWk();
+        const pct = clamp(hrs, 8, 100);
+        const hEl = document.getElementById('icHours');
+        const bEl = document.getElementById('icBar');
+        const il = document.getElementById('icInqLbl');
+        const ml = document.getElementById('icMinLbl');
+        if (hEl) hEl.textContent = '~' + wk + ' hrs / week';
+        if (bEl) bEl.style.width = pct + '%';
+        if (il) il.textContent = String(inq);
+        if (ml) ml.textContent = mins + ' min';
+        animateGauge(pct, 'hrs / mo', 'warn', String(hrs), true);
+        const updatedHash = window.W4Planner.encodeState({
+          mode: det.mode,
+          query: det.query,
+          domain: null,
+          subtype: det.subtype,
+          dns: null,
+          inq,
+          mins
+        });
+        if (updatedHash) cpOpenReport.href = 'report.html#' + updatedHash;
+        lastSummaryText = 'W4 Time-Leak Estimate — ~' + hrs + ' hrs/month across ' + inq + ' weekly inquiries at ' + mins + ' min manual follow-up each.';
+      };
+      document.getElementById('icInq')?.addEventListener('input', e => { inq = +e.target.value; syncInlineCalc(); });
+      document.getElementById('icMin')?.addEventListener('input', e => { mins = +e.target.value; syncInlineCalc(); });
+      dcSource.textContent = 'Transparent estimate from your sliders · Open full report for cost math';
+      lastSummaryText = 'W4 Time-Leak Estimate — ~' + initHrs + ' hrs/month across ' + inq + ' weekly inquiries at ' + mins + ' min manual follow-up each.';
+    }
+    // 4. Launch Check, SEO/AI, or Reliability Risk matrix preview
+    else if (det.mode === 'launch_check' || det.mode === 'seo_ai' || det.mode === 'reliability') {
+      const items = det.mode === 'launch_check'
+        ? (LAUNCH_PREVIEW[det.subtype] || LAUNCH_PREVIEW.website)
+        : (det.mode === 'seo_ai' ? SEO_PREVIEW : RISK_PREVIEW);
+      const count = det.mode === 'reliability' ? 5 : 6;
+      const badgeTone = det.mode === 'reliability' ? 'info' : (det.mode === 'launch_check' ? 'fail' : 'info');
+      animateGauge(100, det.mode === 'reliability' ? 'risks' : 'checks', badgeTone, String(count));
+      if (dcLiveBadge) { dcLiveBadge.textContent = 'Ready'; dcLiveBadge.className = 'dc-live is-done'; }
+      cpSummary.textContent = det.meta.summary;
+      cpPanelTitle.textContent = det.mode === 'launch_check' ? 'Key launch checkpoints' : (det.mode === 'seo_ai' ? 'Visibility checks included' : 'Risk areas inspected');
+      cpPanelMeta.textContent = count + '-point interactive checklist';
+      cpMini.innerHTML = items.map((pair, idx) =>
+        '<div class="diag-row is-mode" style="--ri:' + idx + '"><div class="diag-row-main"><div class="dr-left"><span class="dr-icon">' + STATUS_ICONS.info + '</span><div class="dr-copy"><strong>' + escHtml(pair[0]) + '</strong><p>' + escHtml(pair[1]) + '</p></div></div><span class="dr-val">0' + (idx + 1) + '</span></div></div>'
+      ).join('');
+      dcSource.textContent = 'Interactive scoring runs inside the full report · No login wall';
+      lastSummaryText = 'W4 ' + det.meta.title + ' — ' + count + '-point interactive diagnostic ready.';
+    }
+    // 5. Guided 3-choice router
+    else {
+      animateGauge(100, 'paths', '', '3');
+      if (dcLiveBadge) { dcLiveBadge.textContent = 'Choose path'; dcLiveBadge.className = 'dc-live is-done'; }
+      cpSummary.textContent = det.meta.summary;
+      cpPanelTitle.textContent = 'Start with one click';
+      cpPanelMeta.textContent = 'Routes immediately';
+      cpMini.innerHTML = '<div class="inline-guide">'
+        + '<button type="button" class="ig-btn" data-route="shoris.tech"><div><strong>I already have a website</strong><small>Run a live MX, SPF, DMARC &amp; RDAP check</small></div><span class="ig-arr" aria-hidden="true">→</span></button>'
+        + '<button type="button" class="ig-btn" data-route="Wasting hours replying to WhatsApp and quotes"><div><strong>Manual work is slowing us down</strong><small>Estimate monthly hours reclaimed with automation</small></div><span class="ig-arr" aria-hidden="true">→</span></button>'
+        + '<button type="button" class="ig-btn" data-route="Build a clinic booking site"><div><strong>I am launching something new</strong><small>Open the 6-point conversion &amp; launch checklist</small></div><span class="ig-arr" aria-hidden="true">→</span></button>'
+        + '</div>';
+      cpMini.querySelectorAll('[data-route]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (builderInput) builderInput.value = btn.dataset.route;
+          updateDetectHint(btn.dataset.route);
+          runCommandBar(btn.dataset.route);
+        });
+      });
+      dcSource.textContent = 'No robotic chatbot · Direct routing to real tools';
+      lastSummaryText = 'W4 Diagnostic Hub — Pick a live site check, time-leak calculator, or launch checklist.';
+    }
+
     cmdPreview.hidden = false;
     if (cmdSubmit) cmdSubmit.disabled = false;
+    if (cmdSubmitLabel) cmdSubmitLabel.textContent = 'Analyze';
   }
 
-  tryLinks.forEach(btn => {
+  function resetCommandBar() {
+    runSeq++;
+    cancelAnimationFrame(gaugeRaf);
+    cmdStage.hidden = true;
+    cmdPreview.hidden = true;
+    if (dcLoading) dcLoading.hidden = true;
+    if (cmdIdle) cmdIdle.hidden = false;
+    if (dcCopied) dcCopied.textContent = '';
+    if (cmdSubmit) cmdSubmit.disabled = false;
+    if (cmdSubmitLabel) cmdSubmitLabel.textContent = 'Analyze';
+    if (builderInput) {
+      builderInput.value = '';
+      updateDetectHint('');
+      builderInput.focus();
+    }
+  }
+
+  tryTriggers.forEach(btn => {
     btn.addEventListener('click', () => {
       if (!builderInput) return;
-      builderInput.value = btn.dataset.try;
-      updateDetectHint(btn.dataset.try);
-      runCommandBar(btn.dataset.try);
+      const val = btn.dataset.try;
+      builderInput.value = val;
+      updateDetectHint(val);
+      runCommandBar(val);
     });
   });
 
+  if (cmdClear && builderInput) {
+    cmdClear.addEventListener('click', () => {
+      builderInput.value = '';
+      updateDetectHint('');
+      builderInput.focus();
+    });
+  }
+
+  let copyTimer = 0;
+  function showCopyMsg(msg) {
+    if (dcCopied) dcCopied.textContent = msg;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { if (dcCopied) dcCopied.textContent = ''; }, 2400);
+  }
+  if (cpCopyBtn) {
+    cpCopyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(lastSummaryText + '\nReport: ' + new URL(cpOpenReport.getAttribute('href') || 'report.html', location.href).href);
+        showCopyMsg('Summary copied');
+      } catch {
+        showCopyMsg('Copy unavailable');
+      }
+    });
+  }
+
   if (builderInput) {
     builderInput.addEventListener('input', () => updateDetectHint(builderInput.value));
+    builderInput.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && builderInput.value) {
+        e.preventDefault();
+        resetCommandBar();
+      }
+    });
   }
 
   if (builderForm && builderInput) {
@@ -480,16 +792,8 @@
     });
   }
 
-  if (cpReset && builderInput) {
-    cpReset.addEventListener('click', () => {
-      runSeq++;
-      cmdStage.hidden = true;
-      cmdPreview.hidden = true;
-      if (cmdSubmit) cmdSubmit.disabled = false;
-      builderInput.value = '';
-      updateDetectHint('');
-      builderInput.focus();
-    });
+  if (cpReset) {
+    cpReset.addEventListener('click', resetCommandBar);
   }
 
   // Smooth jump & focus from #contact CTA to builder box
